@@ -1,14 +1,37 @@
 PRAGMA foreign_keys=OFF;
 BEGIN TRANSACTION;
-CREATE TABLE test (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    nom TEXT NOT NULL,
-    email TEXT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+
+CREATE TABLE role (
+    id_role SERIAL PRIMARY KEY,
+    nom_role VARCHAR(30) NOT NULL UNIQUE
 );
-INSERT INTO test VALUES(1,'Alice Dupont','alice@example.com','2026-05-19 06:03:01');
-INSERT INTO test VALUES(2,'Bob Martin','bob@example.com','2026-05-19 06:03:01');
-INSERT INTO test VALUES(3,'Charlie Durand','charlie@example.com','2026-05-19 06:03:01');
-DELETE FROM sqlite_sequence;
-INSERT INTO sqlite_sequence VALUES('test',3);
-COMMIT;
+
+INSERT INTO role (nom_role) VALUES
+('CLIENT'),
+('EMPLOYE'),
+('ADMIN');
+
+
+
+CREATE TABLE utilisateur (
+    id_utilisateur SERIAL PRIMARY KEY,
+    username VARCHAR(100) NOT NULL,
+    email VARCHAR(150) NOT NULL UNIQUE,
+    mot_de_passe VARCHAR(255) NOT NULL,
+    telephone VARCHAR(20),
+    id_role INT NOT NULL REFERENCES role(id_role),
+    date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    actif BOOLEAN DEFAULT TRUE
+);
+
+
+CREATE TABLE employe (
+    id_employe SERIAL PRIMARY KEY,
+    id_utilisateur INT NOT NULL UNIQUE
+        REFERENCES utilisateur(id_utilisateur),
+    matricule VARCHAR(30) NOT NULL UNIQUE,
+    poste VARCHAR(100) NOT NULL,
+    date_embauche DATE NOT NULL,
+    salaire NUMERIC(12,2),
+    actif BOOLEAN DEFAULT TRUE
+);
