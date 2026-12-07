@@ -97,27 +97,26 @@
 
 | Piste | Réponse en 3 à 5 lignes | Source consultée |
 |---|---|---|
-|Authentification | stocker un mot de passe en sécurité: hashpassword,  session utilisation normale et jeton quand on reinitialise le mot de passe| … |
-|Authentification| verifier les droits : à l'aide d'un tableau dans la base| … |
-|Tableau de bord| ... | ... |
-|Navigation| adresse inexistante : traiter gentiment avec erreur 404, route : lien vers la page| … |
-|Liste| Pagination : les deux , serveur requete limit , client : affichage / trier et filtrer sans tout charger : AJAX | … |
-|Detail|problème n+1 : beaucoup de requete nuit au performance / identifiant inexistant : erreur 404| … |
-|Formulaire |javasript et backend,éviter le
-double envoi: generer id unique formulaire | … |
-|Suppression |suppression logique / donnée lie ne sont pas supprimer, c'est juste le parent qui a un status descativé | … |
-|Profil et paramètres | demandent une
-vérification supplémentaire : changement mot de passe | … |
-|Retour utilisateur| erreur, présenter une erreur sans détail technique : on dit dire erreur dans l'email et non l'email existe mais mots de passe incorrecte | … |
+| Authentification | … | … |
+| Autorisation | … | … |
+| Navigation | … | … |
+| Liste | … | … |
+| Détail | … | … |
+| Formulaire | … | … |
+| Suppression | … | … |
+| Tableau de bord | … | … |
+| Profil et paramètres | … | … |
+| Retour utilisateur | … | … |
+
 ---
 
 ## Étape 5 : Modèle de données et base SQLite
 
-- [x] Attributs, types, clés et contraintes définis pour chaque entité
+- [ ] Attributs, types, clés et contraintes définis pour chaque entité
 - [ ] Schéma du modèle dessiné (image ou fichier ajouté au dépôt)
-- [x] Fichier `schema.sql` écrit
-- [x] Fichier `seed.sql` avec des données de démonstration
-- [x] Base SQLite créée à partir des scripts
+- [ ] Fichier `schema.sql` écrit
+- [ ] Fichier `seed.sql` avec des données de démonstration
+- [ ] Base SQLite créée à partir des scripts
 - [ ] Connexion PDO fonctionnelle
 
 **Entités retenues et choix importants (clés, contraintes, suppression logique ou non) :**
