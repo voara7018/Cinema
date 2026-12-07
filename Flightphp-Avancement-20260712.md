@@ -97,7 +97,16 @@
 
 | Piste | Réponse en 3 à 5 lignes | Source consultée |
 |---|---|---|
-| … | … | … |
+| Authentification | … | … |
+| Autorisation | … | … |
+| Navigation | … | … |
+| Liste | … | … |
+| Détail | … | … |
+| Formulaire | … | … |
+| Suppression | … | … |
+| Tableau de bord | … | … |
+| Profil et paramètres | … | … |
+| Retour utilisateur | … | … |
 
 ---
 
