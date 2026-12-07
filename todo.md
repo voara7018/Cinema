@@ -40,7 +40,6 @@
 - [ ] Afficher le formulaire de nouveau mot de passe
 - [ ] Vérifier le jeton et sa date d'expiration
 - [ ] Mettre à jour le mot de passe dans la base
-
 #### Gestionnaire
 
 **Connexion**
@@ -181,26 +180,3 @@
 - [ ] Comparer les recettes des films.
 - [ ] Afficher le taux de remplissage des salles.
 - [ ] Afficher les films les plus regardés.
-
-## Structure de la base de données
-
-- [ ] `user` : comptes et informations de connexion.
-- [ ] `role` : rôles des utilisateurs.
-- [ ] `permission` : droits disponibles.
-- [ ] `role_permission` : association entre rôles et permissions.
-- [ ] `client` : informations des clients.
-- [ ] `film` : informations des films.
-- [ ] `salle` : les 4 salles du cinéma.
-- [ ] `place` : places de chaque salle.
-- [ ] `seance` : date, heure, film et salle.
-- [ ] `reservation` : réservations des clients.
-- [ ] `reservation_detail` : places choisies pour chaque réservation.
-- [ ] `ticket` : tickets générés.
-- [ ] `paiement` : paiements des réservations.
-- [ ] `facture` : factures des achats.
-- [ ] `abonnement` : types d'abonnements.
-- [ ] `client_abonnement` : abonnements souscrits par les clients.
-- [ ] `password_reset` : jetons de réinitialisation du mot de passe.
-- [ ] Définir les clés primaires et étrangères.
-- [ ] Définir les relations entre les tables.
-- [ ] Créer le script SQL.

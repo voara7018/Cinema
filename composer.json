@@ -1,69 +1,47 @@
 {
-    "name": "codeigniter4/framework",
-    "description": "The CodeIgniter framework v4",
+    "name": "flightphp/skeleton",
+    "description": "A Flight PHP framework skeleton app to get your new projects up and running ASAP",
+    "keywords": [
+        "microframework",
+        "rest",
+        "restapi",
+        "simple",
+        "easy",
+        "lite",
+		"boilerplate",
+		"skeleton"
+    ],
+    "homepage": "https://docs.flightphp.com",
     "license": "MIT",
-    "type": "project",
-    "homepage": "https://codeigniter.com",
-    "support": {
-        "forum": "https://forum.codeigniter.com/",
-        "source": "https://github.com/codeigniter4/CodeIgniter4",
-        "slack": "https://codeigniterchat.slack.com"
-    },
+    "authors": [
+        {
+            "name": "n0nag0n",
+            "email": "n0nag0n@sky-9.com",
+			"role": "lead"
+        }
+    ],
     "require": {
-        "php": "^8.2",
-        "ext-intl": "*",
-        "ext-mbstring": "*",
-        "laminas/laminas-escaper": "^2.18",
-        "psr/log": "^3.0"
-    },
-    "require-dev": {
-        "codeigniter/coding-standard": "^1.7",
-        "fakerphp/faker": "^1.24",
-        "friendsofphp/php-cs-fixer": "^3.47.1",
-        "kint-php/kint": "^6.1",
-        "mikey179/vfsstream": "^1.6.12",
-        "nexusphp/cs-config": "^3.6",
-        "phpunit/phpunit": "^10.5.16 || ^11.2",
-        "predis/predis": "^3.0"
-    },
-    "suggest": {
-        "ext-apcu": "If you use Cache class ApcuHandler",
-        "ext-curl": "If you use CURLRequest class",
-        "ext-dom": "If you use TestResponse",
-        "ext-exif": "If you run Image class tests",
-        "ext-fileinfo": "Improves mime type detection for files",
-        "ext-gd": "If you use Image class GDHandler",
-        "ext-imagick": "If you use Image class ImageMagickHandler",
-        "ext-libxml": "If you use TestResponse",
-        "ext-memcache": "If you use Cache class MemcachedHandler with Memcache",
-        "ext-memcached": "If you use Cache class MemcachedHandler with Memcached",
-        "ext-mysqli": "If you use MySQL",
-        "ext-oci8": "If you use Oracle Database",
-        "ext-pcntl": "If you use Signals",
-        "ext-pgsql": "If you use PostgreSQL",
-        "ext-posix": "If you use Signals",
-        "ext-readline": "Improves CLI::input() usability",
-        "ext-redis": "If you use Cache class RedisHandler",
-        "ext-simplexml": "If you format XML",
-        "ext-sodium": "If you use Encryption SodiumHandler",
-        "ext-sqlite3": "If you use SQLite3",
-        "ext-sqlsrv": "If you use SQL Server",
-        "ext-xdebug": "If you use CIUnitTestCase::assertHeaderEmitted()"
-    },
-    "autoload": {
-        "psr-4": {
-            "CodeIgniter\\": "system/"
-        },
-        "exclude-from-classmap": [
-            "**/Database/Migrations/**"
-        ]
+        "php": "^7.4 || ^8.0",
+        "ext-json": "*",
+        "flightphp/core": "^3.0",
+        "flightphp/runway": "^0.2 || ^1.1",
+        "tracy/tracy": "^2.9"
     },
     "config": {
-        "optimize-autoloader": true,
-        "preferred-install": "dist",
+        "process-timeout": 0,
         "sort-packages": true
     },
     "scripts": {
-        "test": "phpunit"
+        "start": "php -S localhost:8000 -t public",
+		"post-create-project-cmd": [ 
+			"@php -r \"copy('app/config/config_sample.php', 'app/config/config.php');\"",
+			"@php -r \"mkdir('app/models/');\"",
+			"@php -r \"mkdir('app/utils/');\"",
+			"@php -r \"mkdir('app/cache/');\"",
+			"@php -r \"mkdir('app/log/');\""
+		]
+    },
+    "require-dev": {
+        "flightphp/tracy-extensions": "^0.1 || ^0.2"
     }
 }
