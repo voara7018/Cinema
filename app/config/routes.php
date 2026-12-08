@@ -1,27 +1,29 @@
 <?php
 use app\controllers\AuthController;
 use app\controllers\ClientController;
+use app\controllers\SeanceController;
 use app\middlewares\SecurityHeadersMiddleware;
 use app\middlewares\EmployeMiddleware;
 use flight\Engine;
 use flight\net\Router;
 
 /** @var Router $router */
-/** @var Engine $app */
 
 $router->group('', function (Router $router) {
+
+
     $router->get('/', function () {
-        Flight::render('accueil', ['titre' => 'Cinéma en ligne']);
-    });
+    (new SeanceController(Flight::app()))->index();
+});
 
     $router->get('/inscription', [AuthController::class, 'inscriptionForm']);
     $router->post('/inscription', [AuthController::class, 'inscription']);
-    
+
     // Espace visiteurs
     $router->get('/connexion', [AuthController::class, 'connexionForm']);
     $router->post('/connexion', [AuthController::class, 'connexion']);
 
-    // Espace gestionnaire 
+    // Espace gestionnaire
     $router->get('/gestionnaire/connexion', [AuthController::class, 'gestionnaireForm']);
     $router->post('/gestionnaire/connexion', [AuthController::class, 'connexionGestionnaire']);
     $router->post('/deconnexion', [AuthController::class, 'deconnexion']);
