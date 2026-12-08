@@ -7,25 +7,13 @@
     <link rel="stylesheet" href="/assets/css/style.css">
 </head>
 <body>
-<?php
-$utilisateurConnecte = isset($_SESSION['user']) && is_array($_SESSION['user']) ? $_SESSION['user'] : null;
-$roleConnecte = (int) ($utilisateurConnecte['role'] ?? 0);
-?>
 <header class="barre">
     <a class="logo" href="/">CINÉPLEX</a>
     <nav aria-label="Navigation principale">
-        <?php if ($roleConnecte === 2): ?>
-            <a href="/backoffice/clients">Clients</a>
-            <a href="/backoffice/films">Films</a>
-            <span><?= e($utilisateurConnecte['username'] ?? '') ?></span>
-            <form class="inline" method="post" action="/deconnexion">
-                <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
-                <button class="lien" type="submit">Déconnexion</button>
-            </form>
-        <?php elseif ($roleConnecte === 1): ?>
+        <?php if (!empty($_SESSION['user']) && (int) ($_SESSION['user']['role'] ?? 0) === 1): ?>
             <a href="/">Séances et réservation</a>
             <a href="/reservations">Mes réservations / tickets</a>
-            <span><?= e($utilisateurConnecte['username'] ?? '') ?></span>
+            <span><?= e($_SESSION['user']['username'] ?? '') ?></span>
             <form class="inline" method="post" action="/deconnexion">
                 <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
                 <button class="lien" type="submit">Déconnexion</button>
@@ -34,7 +22,6 @@ $roleConnecte = (int) ($utilisateurConnecte['role'] ?? 0);
             <a href="/">Séances</a>
             <a href="/connexion">Connexion visiteur</a>
             <a href="/inscription">Inscription</a>
-            <a href="/gestionnaire/connexion">Espace gestionnaire</a>
         <?php endif; ?>
     </nav>
 </header>

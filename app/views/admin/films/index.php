@@ -1,11 +1,11 @@
-<?php require __DIR__ . '/../layouts/header.php'; ?>
+<?php require __DIR__ . '/../../layouts/admin-header.php'; ?>
 <div class="entete-page">
     <div>
-        <p class="sur-titre">BACKOFFICE</p>
+        <p class="sur-titre">ADMINISTRATION</p>
         <h1>Gestion des films</h1>
         <p><?= count($films) ?> film(s)</p>
     </div>
-    <a class="bouton" href="/backoffice/films/ajouter">+ Ajouter un film</a>
+    <a class="bouton" href="/admin/films/ajouter">+ Ajouter un film</a>
 </div>
 
 <div class="tableau-wrap">
@@ -27,8 +27,8 @@
                     <td><?= e($film['genres'] ? implode(', ', $film['genres']) : '—') ?></td>
                     <td><?= (int) $film['duree'] ?> min</td>
                     <td class="actions-film">
-                        <a href="/backoffice/films/<?= (int) $film['id_film'] ?>/modifier">Modifier</a>
-                        <form method="post" action="/backoffice/films/<?= (int) $film['id_film'] ?>/supprimer"
+                        <a href="/admin/films/<?= (int) $film['id_film'] ?>/modifier">Modifier</a>
+                        <form method="post" action="/admin/films/<?= (int) $film['id_film'] ?>/supprimer"
                               onsubmit="return confirm('Supprimer ce film ? Cette action est définitive.');">
                             <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
                             <button class="lien-action danger-texte" type="submit">Supprimer</button>
@@ -42,4 +42,4 @@
         </tbody>
     </table>
 </div>
-<?php require __DIR__ . '/../layouts/footer.php'; ?>
+<?php require __DIR__ . '/../../layouts/admin-footer.php'; ?>
