@@ -13,22 +13,22 @@
 #### Visiteur
 
 **Inscription**
-- [ ] Champs typés : email, mot de passe et username
-- [ ] Bouton de validation
-- [ ] Vérifier que les données sont correctes
-- [ ] Vérifier si l'email est déjà utilisé
-- [ ] Insérer les informations dans la base de données
-- [ ] Attribuer le rôle visiteur par défaut
-- [ ] Afficher les erreurs
+- [x] Champs typés : email, mot de passe et username
+- [x] Bouton de validation
+- [x] Vérifier que les données sont correctes
+- [x] Vérifier si l'email est déjà utilisé
+- [x] Insérer les informations dans la base de données
+- [x] Attribuer le rôle visiteur par défaut
+- [x] Afficher les erreurs
 
 **Connexion**
-- [ ] Champs typés : email et mot de passe
-- [ ] Bouton de validation
-- [ ] Vérifier que les données sont correctes
-- [ ] Vérifier que l'utilisateur existe dans la base
-- [ ] Vérifier le mot de passe
-- [ ] Gérer la connexion avec une session et un jeton
-- [ ] Afficher les erreurs
+- [x] Champs typés : email et mot de passe
+- [x] Bouton de validation
+- [x] Vérifier que les données sont correctes
+- [x] Vérifier que l'utilisateur existe dans la base
+- [x] Vérifier le mot de passe
+- [x] Gérer la connexion avec une session et un jeton
+- [x] Afficher les erreurs
 
 **Mot de passe oublié**
 - [ ] Bouton « Mot de passe oublié »
