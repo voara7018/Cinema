@@ -21,10 +21,10 @@ class AuthController
             return;
         }
 
-        $username = trim($_POST['username'] ?? '');
-        $email = strtolower(trim($_POST['email'] ?? ''));
-        $telephone = trim($_POST['telephone'] ?? '');
-        $password = $_POST['mot_de_passe'] ?? '';
+        $username = trim(self::postString('username'));
+        $email = strtolower(trim(self::postString('email')));
+        $telephone = trim(self::postString('telephone'));
+        $password = self::postString('mot_de_passe');
         $erreurs = [];
 
         if (strlen($username) < 3 || strlen($username) > 100) $erreurs[] = 'Le nom doit contenir entre 3 et 100 caractères.';
@@ -57,17 +57,24 @@ class AuthController
             return;
         }
 
-        $email = strtolower(trim($_POST['email'] ?? ''));
-        $password = $_POST['mot_de_passe'] ?? '';
+        $email = strtolower(trim(self::postString('email')));
+        $password = self::postString('mot_de_passe');
         $user = self::modele()->trouverParEmail($email);
 
-        if (!$user || !(int) $user['actif'] || (int) $user['id_role'] !== 1
+        if (
+            !filter_var($email, FILTER_VALIDATE_EMAIL)
+            || strlen($email) > 150
+            || !$user
+            || !(int) $user['actif']
+            || (int) $user['id_role'] !== 1
             || !password_verify($password, $user['mot_de_passe'])) {
+            garder_saisie(['email']);
             flash('danger', 'Identifiants incorrects ou accès non autorisé.');
             Flight::redirect('/connexion');
             return;
         }
 
+        nettoyer_saisie();
         session_regenerate_id(true);
         $_SESSION['user'] = [
             'id' => (int) $user['id_utilisateur'],
@@ -77,6 +84,11 @@ class AuthController
         ];
         flash('success', 'Bienvenue ' . $user['username'] . ' !');
         Flight::redirect('/');
+    }
+
+    private static function postString(string $key): string
+    {
+        return is_string($_POST[$key] ?? null) ? $_POST[$key] : '';
     }
 
     public static function deconnexion(): void {

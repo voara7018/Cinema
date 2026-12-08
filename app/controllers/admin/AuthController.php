@@ -19,21 +19,25 @@ final class AuthController
             return;
         }
 
-        $email = strtolower(trim($_POST['email'] ?? ''));
-        $password = $_POST['mot_de_passe'] ?? '';
+        $email = strtolower(trim(is_string($_POST['email'] ?? null) ? $_POST['email'] : ''));
+        $password = is_string($_POST['mot_de_passe'] ?? null) ? $_POST['mot_de_passe'] : '';
         $user = (new UtilisateurModel(Flight::db()))->trouverParEmail($email);
 
         if (
-            !$user
+            !filter_var($email, FILTER_VALIDATE_EMAIL)
+            || strlen($email) > 150
+            || !$user
             || !(int) $user['actif']
             || (int) $user['id_role'] !== 2
             || !password_verify($password, $user['mot_de_passe'])
         ) {
+            garder_saisie(['email']);
             flash('danger', 'Identifiants incorrects ou accès non autorisé.');
             Flight::redirect('/admin/connexion');
             return;
         }
 
+        nettoyer_saisie();
         session_regenerate_id(true);
         $_SESSION['user'] = [
             'id' => (int) $user['id_utilisateur'],

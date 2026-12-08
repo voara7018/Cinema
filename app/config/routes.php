@@ -70,6 +70,9 @@ $router->group('', function (Router $router) {
         Flight::route('POST /films/@id:[0-9]+/supprimer', [AdminFilmController::class, 'supprimer']);
         Flight::route('GET /seances', [AdminSeanceController::class, 'index']);
         Flight::route('POST /seances', [AdminSeanceController::class, 'ajouter']);
+        Flight::route('GET /seances/@id:[0-9]+/modifier', [AdminSeanceController::class, 'modifierForm']);
+        Flight::route('POST /seances/@id:[0-9]+/modifier', [AdminSeanceController::class, 'modifier']);
+        Flight::route('POST /seances/@id:[0-9]+/supprimer', [AdminSeanceController::class, 'supprimer']);
         Flight::route('GET /reservations', [AdminReservationController::class, 'index']);
         Flight::route('GET /reservations/@id:[0-9]+', [AdminReservationController::class, 'detail']);
         Flight::route('POST /reservations/@id:[0-9]+/annuler', [AdminReservationController::class, 'annuler']);

@@ -37,10 +37,10 @@ class ClientController
             Flight::redirect('/admin/clients/ajouter');
             return;
         }
-        $username = trim($_POST['username'] ?? '');
-        $email = strtolower(trim($_POST['email'] ?? ''));
-        $telephone = trim($_POST['telephone'] ?? '');
-        $password = $_POST['mot_de_passe'] ?? '';
+        $username = trim(self::postString('username'));
+        $email = strtolower(trim(self::postString('email')));
+        $telephone = trim(self::postString('telephone'));
+        $password = self::postString('mot_de_passe');
         $erreurs = [];
         if (strlen($username) < 3 || strlen($username) > 100) $erreurs[] = 'Le nom doit contenir entre 3 et 100 caractères.';
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150) $erreurs[] = 'Adresse e-mail invalide.';
@@ -50,7 +50,15 @@ class ClientController
         if (self::modele()->usernameExiste($username)) $erreurs[] = 'Ce nom est déjà utilisé.';
 
         if ($erreurs) {
-            Flight::render('admin/clients/ajouter', ['titre' => 'Ajouter un client', 'erreurs' => $erreurs, 'saisie' => $_POST]);
+            Flight::render('admin/clients/ajouter', [
+                'titre' => 'Ajouter un client',
+                'erreurs' => $erreurs,
+                'saisie' => [
+                    'username' => $username,
+                    'email' => $email,
+                    'telephone' => $telephone,
+                ],
+            ]);
             return;
         }
         self::modele()->creerClient($username, $email, password_hash($password, PASSWORD_DEFAULT), $telephone ?: null);
@@ -88,9 +96,9 @@ class ClientController
             return;
         }
 
-        $username = trim($_POST['username'] ?? '');
-        $email = strtolower(trim($_POST['email'] ?? ''));
-        $telephone = trim($_POST['telephone'] ?? '');
+        $username = trim(self::postString('username'));
+        $email = strtolower(trim(self::postString('email')));
+        $telephone = trim(self::postString('telephone'));
         $erreurs = [];
         if (strlen($username) < 3 || strlen($username) > 100) $erreurs[] = 'Le nom doit contenir entre 3 et 100 caractères.';
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150) $erreurs[] = 'Adresse e-mail invalide.';
@@ -99,13 +107,26 @@ class ClientController
         if (self::modele()->usernameExiste($username, $id)) $erreurs[] = 'Ce nom est déjà utilisé.';
 
         if ($erreurs) {
-            Flight::render('admin/clients/formulaire', ['titre' => 'Modifier un client', 'client' => array_merge($client, $_POST), 'erreurs' => $erreurs]);
+            Flight::render('admin/clients/formulaire', [
+                'titre' => 'Modifier un client',
+                'client' => array_merge($client, [
+                    'username' => $username,
+                    'email' => $email,
+                    'telephone' => $telephone,
+                ]),
+                'erreurs' => $erreurs,
+            ]);
             return;
         }
 
         self::modele()->modifierClient($id, $username, $email, $telephone ?: null);
         flash('success', 'Les informations du client ont été modifiées.');
         Flight::redirect('/admin/clients/' . $id);
+    }
+
+    private static function postString(string $key): string
+    {
+        return is_string($_POST[$key] ?? null) ? $_POST[$key] : '';
     }
 
     public static function statut(int $id): void {
