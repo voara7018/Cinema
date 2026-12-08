@@ -6,7 +6,7 @@ $places = array_map(
     static fn (array $billet): string => (string) $billet['numero_rangee'] . (string) $billet['numero_siege'],
     $confirmation['billets']
 );
-$ticketUrl = '/reservations/' . (int) $reservation['id_reservation'] . '/ticket.pdf';
+$ticketUrl = '/reservations/' . (int) $reservation['id_reservation'] . '/ticket';
 ?>
 <section class="ticket-page" data-ticket data-ticket-pdf-url="<?= e($ticketUrl) ?>">
     <div class="ticket-introduction">
@@ -109,10 +109,10 @@ $ticketUrl = '/reservations/' . (int) $reservation['id_reservation'] . '/ticket.
 
     <div class="ticket-download-status" data-ticket-status role="status" aria-live="polite" hidden></div>
     <div class="ticket-actions">
-        <a class="bouton secondaire" href="<?= e($ticketUrl) ?>" download data-ticket-download>Télécharger le ticket PDF</a>
+        <a href="<?= e($ticketUrl) ?>" download data-ticket-download></a>
         <a class="retour" href="/reservations">Historique des réservations</a>
         <a class="retour" href="/">Retour aux séances</a>
     </div>
 </section>
-<script src="/assets/js/ticket.js" defer></script>
+<script src="/assets/js/ticket.js" nonce="<?= e($cspNonce ?? '') ?>" defer></script>
 <?php require __DIR__ . '/../layouts/footer.php'; ?>

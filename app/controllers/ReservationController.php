@@ -132,6 +132,7 @@ final class ReservationController
         $this->app->render('reservations/confirmation', [
             'titre' => 'Confirmation de réservation',
             'confirmation' => $confirmation,
+            'cspNonce' => $this->app->get('csp_nonce'),
         ]);
     }
 
