@@ -10,6 +10,7 @@ use Throwable;
 final class ReservationModel
 {
     private const HISTORIQUE_PAR_PAGE = 3;
+    private bool $supportsPriceSnapshots = false;
 
     public function __construct(private PDO $db)
     {
@@ -450,8 +451,11 @@ SQL);
         $totalPages = (int) ceil($total / self::HISTORIQUE_PAR_PAGE);
         $page = max(1, min($page, max(1, $totalPages)));
         $offset = ($page - 1) * self::HISTORIQUE_PAR_PAGE;
+        $prixBillet = $this->supportsPriceSnapshots
+            ? 'COALESCE(b.prix_unitaire, t.prix)'
+            : 't.prix';
 
-        $stmt = $this->db->prepare(<<<'SQL'
+        $stmt = $this->db->prepare(<<<SQL
         SELECT r.id_reservation,
             r.reference,
             r.date_reservation,
