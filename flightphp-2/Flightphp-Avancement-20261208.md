@@ -61,7 +61,14 @@
 
 **Choix de modélisation justifiés (clés étrangères, contraintes sur le prix et le stock) :**
 
-Pour le cinéma, `film` correspond au produit et `genre` à la catégorie ; `film_genre` relie les deux. Les tarifs des billets sont rattachés aux catégories d’âge avec une contrainte `prix > 0`, et la disponibilité est calculée à partir des sièges d’une séance (sièges uniques par salle). Le prix et le stock ne sont donc pas des champs modifiables sur un film ; la ligne correspondante reste non cochée.
+
+`film = produit`
+`genre = categorie`
+
+Film et le genre sont rattaché à un tableau associttion `film_genre` ainsi un film peut avoir plusieur genre et sera plus flexible lors du filtre par genre. 
+Les tarifs de billet sont defini par les tranche d'âge ex: moins 11 ans = 20 000ar, ...
+La disponnibilité est calculer par le nombre de siege dans table `siege` et deduit lors de la reservation, les places redevient disponnible après annulation de la reservation
+
 
 ---
 
