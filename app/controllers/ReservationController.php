@@ -133,4 +133,17 @@ final class ReservationController
             'confirmation' => $confirmation,
         ]);
     }
+
+    public function historique(): void
+    {
+        if (!$this->verifierClient()) {
+            return;
+        }
+
+        $reservations = $this->reservations->listerHistorique((int) $_SESSION['user']['id']);
+        $this->app->render('reservations/historique', [
+            'titre' => 'Mes réservations',
+            'reservations' => $reservations,
+        ]);
+    }
 }

@@ -1,6 +1,7 @@
 <?php
 use app\controllers\AuthController;
 use app\controllers\ClientController;
+use app\controllers\FilmController;
 use app\controllers\ReservationController;
 use app\controllers\SeanceController;
 use app\middlewares\SecurityHeadersMiddleware;
@@ -13,39 +14,48 @@ use flight\net\Router;
 $router->group('', function (Router $router) {
 
 
-    $router->get('/', function () {
+    Flight::route('GET /', function () {
     (new SeanceController(Flight::app()))->index();
 });
 
-    $router->get('/inscription', [AuthController::class, 'inscriptionForm']);
-    $router->post('/inscription', [AuthController::class, 'inscription']);
+    Flight::route('GET /inscription', [AuthController::class, 'inscriptionForm']);
+    Flight::route('POST /inscription', [AuthController::class, 'inscription']);
 
     // Espace visiteurs
-    $router->get('/connexion', [AuthController::class, 'connexionForm']);
-    $router->post('/connexion', [AuthController::class, 'connexion']);
+    Flight::route('GET /connexion', [AuthController::class, 'connexionForm']);
+    Flight::route('POST /connexion', [AuthController::class, 'connexion']);
 
     // Espace gestionnaire
-    $router->get('/gestionnaire/connexion', [AuthController::class, 'gestionnaireForm']);
-    $router->post('/gestionnaire/connexion', [AuthController::class, 'connexionGestionnaire']);
-    $router->post('/deconnexion', [AuthController::class, 'deconnexion']);
+    Flight::route('GET /gestionnaire/connexion', [AuthController::class, 'gestionnaireForm']);
+    Flight::route('POST /gestionnaire/connexion', [AuthController::class, 'connexionGestionnaire']);
+    Flight::route('POST /deconnexion', [AuthController::class, 'deconnexion']);
 
-    $router->get('/seances/@id:[0-9]+/reserver', function (int $id) {
+    Flight::route('GET /seances/@id:[0-9]+/reserver', function (int $id) {
         (new ReservationController(Flight::app()))->formulaire($id);
     });
-    $router->post('/seances/@id:[0-9]+/reserver', function (int $id) {
+    Flight::route('POST /seances/@id:[0-9]+/reserver', function (int $id) {
         (new ReservationController(Flight::app()))->reserver($id);
     });
-    $router->get('/reservations/@id:[0-9]+', function (int $id) {
+    Flight::route('GET /reservations', function () {
+        (new ReservationController(Flight::app()))->historique();
+    });
+    Flight::route('GET /reservations/@id:[0-9]+', function (int $id) {
         (new ReservationController(Flight::app()))->confirmation($id);
     });
 
     $router->group('/backoffice', function (Router $router) {
-        $router->get('/clients', [ClientController::class, 'index']);
-        $router->get('/clients/ajouter', [ClientController::class, 'ajouterForm']);
-        $router->post('/clients/ajouter', [ClientController::class, 'ajouter']);
-        $router->get('/clients/@id:[0-9]+', [ClientController::class, 'detail']);
-        $router->get('/clients/@id:[0-9]+/modifier', [ClientController::class, 'modifierForm']);
-        $router->post('/clients/@id:[0-9]+/modifier', [ClientController::class, 'modifier']);
-        $router->post('/clients/@id:[0-9]+/statut', [ClientController::class, 'statut']);
+        Flight::route('GET /films', [FilmController::class, 'index']);
+        Flight::route('GET /films/ajouter', [FilmController::class, 'ajouterForm']);
+        Flight::route('POST /films/ajouter', [FilmController::class, 'ajouter']);
+        Flight::route('GET /films/@id:[0-9]+/modifier', [FilmController::class, 'modifierForm']);
+        Flight::route('POST /films/@id:[0-9]+/modifier', [FilmController::class, 'modifier']);
+        Flight::route('POST /films/@id:[0-9]+/supprimer', [FilmController::class, 'supprimer']);
+        Flight::route('GET /clients', [ClientController::class, 'index']);
+        Flight::route('GET /clients/ajouter', [ClientController::class, 'ajouterForm']);
+        Flight::route('POST /clients/ajouter', [ClientController::class, 'ajouter']);
+        Flight::route('GET /clients/@id:[0-9]+', [ClientController::class, 'detail']);
+        Flight::route('GET /clients/@id:[0-9]+/modifier', [ClientController::class, 'modifierForm']);
+        Flight::route('POST /clients/@id:[0-9]+/modifier', [ClientController::class, 'modifier']);
+        Flight::route('POST /clients/@id:[0-9]+/statut', [ClientController::class, 'statut']);
     }, [EmployeMiddleware::class]);
 }, [SecurityHeadersMiddleware::class]);
