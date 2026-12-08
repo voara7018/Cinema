@@ -1,0 +1,127 @@
+<?php
+namespace app\controllers;
+
+use app\models\UtilisateurModel;
+use Flight;
+
+class ClientController
+{
+    private static function modele(): UtilisateurModel {
+        return new UtilisateurModel(Flight::db());
+    }
+
+    public static function index(): void {
+        $recherche = trim($_GET['q'] ?? '');
+        $page = max(1, (int) ($_GET['page'] ?? 1));
+        $parPage = 10;
+        $total = self::modele()->compterClients($recherche);
+        $pages = max(1, (int) ceil($total / $parPage));
+        $page = min($page, $pages);
+        Flight::render('clients/index', [
+            'titre' => 'Gestion des clients',
+            'clients' => self::modele()->listerClients($recherche, $parPage, ($page - 1) * $parPage),
+            'recherche' => $recherche,
+            'page' => $page,
+            'pages' => $pages,
+            'total' => $total
+        ]);
+    }
+
+    public static function ajouterForm(): void {
+        Flight::render('clients/ajouter', ['titre' => 'Ajouter un client']);
+    }
+
+    public static function ajouter(): void {
+        if (!csrf_verifier()) {
+            flash('danger', 'Formulaire expiré. Réessaie.');
+            Flight::redirect('/backoffice/clients/ajouter');
+            return;
+        }
+        $username = trim($_POST['username'] ?? '');
+        $email = strtolower(trim($_POST['email'] ?? ''));
+        $telephone = trim($_POST['telephone'] ?? '');
+        $password = $_POST['mot_de_passe'] ?? '';
+        $erreurs = [];
+        if (strlen($username) < 3 || strlen($username) > 100) $erreurs[] = 'Le nom doit contenir entre 3 et 100 caractères.';
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150) $erreurs[] = 'Adresse e-mail invalide.';
+        if (strlen($password) < 8 || strlen($password) > 72) $erreurs[] = 'Le mot de passe doit contenir entre 8 et 72 caractères.';
+        if ($telephone !== '' && !preg_match('/^[0-9+(). -]{6,20}$/', $telephone)) $erreurs[] = 'Numéro de téléphone invalide.';
+        if (self::modele()->emailExiste($email)) $erreurs[] = 'Cette adresse e-mail est déjà utilisée.';
+        if (self::modele()->usernameExiste($username)) $erreurs[] = 'Ce nom est déjà utilisé.';
+
+        if ($erreurs) {
+            Flight::render('clients/ajouter', ['titre' => 'Ajouter un client', 'erreurs' => $erreurs, 'saisie' => $_POST]);
+            return;
+        }
+        self::modele()->creerClient($username, $email, password_hash($password, PASSWORD_DEFAULT), $telephone ?: null);
+        flash('success', 'Le client a été ajouté.');
+        Flight::redirect('/backoffice/clients');
+    }
+
+    public static function detail(int $id): void {
+        $client = self::modele()->trouverParId($id);
+        if (!$client || (int) $client['id_role'] !== 1) {
+            Flight::halt(404, 'Client introuvable.');
+            return;
+        }
+        Flight::render('clients/detail', ['titre' => 'Détail du client', 'client' => $client]);
+    }
+
+    public static function modifierForm(int $id): void {
+        $client = self::modele()->trouverParId($id);
+        if (!$client || (int) $client['id_role'] !== 1) {
+            Flight::halt(404, 'Client introuvable.');
+            return;
+        }
+        Flight::render('clients/formulaire', ['titre' => 'Modifier un client', 'client' => $client]);
+    }
+
+    public static function modifier(int $id): void {
+        if (!csrf_verifier()) {
+            flash('danger', 'Formulaire expiré. Réessaie.');
+            Flight::redirect('/backoffice/clients');
+            return;
+        }
+        $client = self::modele()->trouverParId($id);
+        if (!$client || (int) $client['id_role'] !== 1) {
+            Flight::halt(404, 'Client introuvable.');
+            return;
+        }
+
+        $username = trim($_POST['username'] ?? '');
+        $email = strtolower(trim($_POST['email'] ?? ''));
+        $telephone = trim($_POST['telephone'] ?? '');
+        $erreurs = [];
+        if (strlen($username) < 3 || strlen($username) > 100) $erreurs[] = 'Le nom doit contenir entre 3 et 100 caractères.';
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150) $erreurs[] = 'Adresse e-mail invalide.';
+        if ($telephone !== '' && !preg_match('/^[0-9+(). -]{6,20}$/', $telephone)) $erreurs[] = 'Numéro de téléphone invalide.';
+        if (self::modele()->emailExiste($email, $id)) $erreurs[] = 'Cette adresse e-mail est déjà utilisée.';
+        if (self::modele()->usernameExiste($username, $id)) $erreurs[] = 'Ce nom est déjà utilisé.';
+
+        if ($erreurs) {
+            Flight::render('clients/formulaire', ['titre' => 'Modifier un client', 'client' => array_merge($client, $_POST), 'erreurs' => $erreurs]);
+            return;
+        }
+
+        self::modele()->modifierClient($id, $username, $email, $telephone ?: null);
+        flash('success', 'Les informations du client ont été modifiées.');
+        Flight::redirect('/backoffice/clients/' . $id);
+    }
+
+    public static function statut(int $id): void {
+        if (!csrf_verifier()) {
+            flash('danger', 'Action non autorisée.');
+            Flight::redirect('/backoffice/clients');
+            return;
+        }
+        $client = self::modele()->trouverParId($id);
+        if (!$client || (int) $client['id_role'] !== 1) {
+            Flight::halt(404, 'Client introuvable.');
+            return;
+        }
+        $nouvelEtat = (int) $client['actif'] === 1 ? 0 : 1;
+        self::modele()->changerActif($id, $nouvelEtat);
+        flash('success', $nouvelEtat ? 'Compte client réactivé.' : 'Compte client désactivé.');
+        Flight::redirect('/backoffice/clients/' . $id);
+    }
+}

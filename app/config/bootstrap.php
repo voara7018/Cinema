@@ -40,6 +40,17 @@ $config = require('config.php');
  */ 
 require('services.php');
 
+// Session sécurisée et fonctions communes
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_set_cookie_params([
+        'httponly' => true,
+        'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+        'samesite' => 'Lax'
+    ]);
+    session_start();
+}
+require_once(__DIR__ . $ds . '..' . $ds . 'utils' . $ds . 'helpers.php');
+
 // Whip out the ol' router and we'll pass that to the routes file
 $router = $app->router();
 
