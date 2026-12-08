@@ -10,10 +10,10 @@
         <label>Adresse e-mail<input type="email" name="email" required maxlength="150" autocomplete="username"></label>
         <label>Mot de passe<input type="password" name="mot_de_passe" required autocomplete="current-password"></label>
         <button class="bouton" type="submit">Se connecter</button>
+        <p><a href="/mdp_oublié">Mot de passe oublié</a></p>
     </form>
     <?php if (($type ?? 'visiteur') === 'visiteur'): ?>
         <p>Pas encore de compte ? <a href="/inscription">Créer un compte visiteur</a></p>
-        <p>Vous êtes gestionnaire ? <a href="/gestionnaire/connexion">Connexion gestionnaire</a></p>
     <?php else: ?>
         <p><a href="/connexion">Retour à la connexion visiteur</a></p>
     <?php endif; ?>
