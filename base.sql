@@ -58,6 +58,20 @@ CREATE TABLE siege (
     UNIQUE(id_salle, numero_rangee, numero_siege)
 );
 
+INSERT INTO siege (id_salle, numero_rangee, numero_siege) VALUES
+(1, 'A', 1),
+(1, 'A', 2),
+(1, 'A', 3),
+(1, 'A', 4),
+(1, 'B', 1),
+(1, 'B', 2),
+(1, 'B', 3),
+(1, 'B', 4),
+(2, 'A', 1),
+(2, 'A', 2),
+(2, 'B', 1),
+(2, 'B', 2);
+
 
 CREATE TABLE seance (
     id_seance INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -137,6 +151,16 @@ CREATE TABLE tarif (
     prix NUMERIC(10,2) NOT NULL CHECK (prix > 0),
     UNIQUE(id_categorie)
 );
+
+INSERT INTO tarif (id_categorie, prix)
+SELECT id_categorie,
+       CASE nom_categorie
+           WHEN 'ENFANT' THEN 20000
+           WHEN 'ADULTE' THEN 25000
+           WHEN 'SENIOR' THEN 30000
+       END
+FROM categorie_age
+WHERE nom_categorie IN ('ENFANT', 'ADULTE', 'SENIOR');
 
 CREATE TABLE billet (
     id_billet INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -1,0 +1,337 @@
+<?php
+declare(strict_types=1);
+
+namespace app\models;
+
+use DomainException;
+use PDO;
+use Throwable;
+
+final class ReservationModel
+{
+    public function __construct(private PDO $db)
+    {
+        $this->db->exec('PRAGMA foreign_keys = ON');
+    }
+
+    /**
+     * @return array<string, mixed>|false
+     */
+    private function trouverSeanceProgrammee(int $idSeance): array|false
+    {
+        $stmt = $this->db->prepare(<<<'SQL'
+WITH derniers_statuts AS (
+    SELECT id_seance, id_statut
+    FROM (
+        SELECT h.id_seance,
+               h.id_statut,
+               ROW_NUMBER() OVER (
+                   PARTITION BY h.id_seance
+                   ORDER BY h.date_modification DESC, h.id_historique DESC
+               ) AS rang
+        FROM historique_statut_seance h
+    )
+    WHERE rang = 1
+)
+SELECT s.id_seance,
+       s.id_salle,
+       s.date_heure_debut,
+       f.titre,
+       sa.nom_salle
+FROM seance s
+JOIN film f ON f.id_film = s.id_film
+JOIN salle sa ON sa.id_salle = s.id_salle
+JOIN derniers_statuts ds ON ds.id_seance = s.id_seance
+JOIN statut_seance ss ON ss.id_statut = ds.id_statut
+WHERE s.id_seance = :id_seance
+  AND ss.nom_statut = 'PROGRAMMEE'
+  AND s.date_heure_debut > datetime('now', 'localtime')
+  AND (f.date_expiration IS NULL OR f.date_expiration >= date('now', 'localtime'))
+SQL);
+        $stmt->execute(['id_seance' => $idSeance]);
+
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function trouverCategoriesTarifees(): array
+    {
+        $stmt = $this->db->query(<<<'SQL'
+SELECT c.id_categorie,
+       c.nom_categorie,
+       c.age_min,
+       c.age_max,
+       t.id_tarif,
+       t.prix
+FROM categorie_age c
+LEFT JOIN tarif t ON t.id_categorie = c.id_categorie
+ORDER BY c.age_min
+SQL);
+        $categories = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        if (!$categories || array_filter($categories, static fn (array $category): bool => $category['id_tarif'] === null)) {
+            throw new DomainException('Les tarifs des catégories d’âge ne sont pas configurés.');
+        }
+
+        return $categories;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function trouverSieges(int $idSeance, int $idSalle): array
+    {
+        $stmt = $this->db->prepare(<<<'SQL'
+WITH derniers_statuts_reservation AS (
+    SELECT id_reservation, id_statut
+    FROM (
+        SELECT h.id_reservation,
+               h.id_statut,
+               ROW_NUMBER() OVER (
+                   PARTITION BY h.id_reservation
+                   ORDER BY h.date_modification DESC, h.id_historique DESC
+               ) AS rang
+        FROM historique_statut_reservation h
+    )
+    WHERE rang = 1
+),
+sieges_occupes AS (
+    SELECT DISTINCT b.id_siege
+    FROM billet b
+    JOIN reservation r ON r.id_reservation = b.id_reservation
+    LEFT JOIN derniers_statuts_reservation ds ON ds.id_reservation = r.id_reservation
+    LEFT JOIN statut_reservation sr ON sr.id_statut = ds.id_statut
+    WHERE b.id_seance = :id_seance
+      AND COALESCE(sr.nom_statut, '') <> 'ANNULEE'
+)
+SELECT s.id_siege,
+       s.numero_rangee,
+       s.numero_siege,
+       CASE WHEN so.id_siege IS NULL THEN 0 ELSE 1 END AS occupe
+FROM siege s
+LEFT JOIN sieges_occupes so ON so.id_siege = s.id_siege
+WHERE s.id_salle = :id_salle
+ORDER BY s.numero_rangee, s.numero_siege
+SQL);
+        $stmt->execute(['id_seance' => $idSeance, 'id_salle' => $idSalle]);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function donneesFormulaire(int $idSeance): array
+    {
+        $seance = $this->trouverSeanceProgrammee($idSeance);
+        if (!$seance) {
+            throw new DomainException('Cette séance n’est plus disponible.');
+        }
+
+        return [
+            'seance' => $seance,
+            'categories' => $this->trouverCategoriesTarifees(),
+            'sieges' => $this->trouverSieges($idSeance, (int) $seance['id_salle']),
+        ];
+    }
+
+    /**
+     * @param array<string|int, mixed> $quantites
+     * @param array<int, mixed> $siegesChoisis
+     */
+    public function creerReservation(int $idUtilisateur, int $idSeance, array $quantites, array $siegesChoisis): int
+    {
+        if (!$this->db->beginTransaction()) {
+            throw new DomainException('Impossible de démarrer la réservation. Réessaie.');
+        }
+
+        try {
+            $seance = $this->trouverSeanceProgrammee($idSeance);
+            if (!$seance) {
+                throw new DomainException('Cette séance n’est plus disponible.');
+            }
+
+            $categories = $this->trouverCategoriesTarifees();
+            $quantitesValidees = [];
+            $nombreBillets = 0;
+            $total = 0.0;
+            foreach ($categories as $categorie) {
+                $idCategorie = (int) $categorie['id_categorie'];
+                $valeur = $quantites[$idCategorie] ?? '0';
+                if (!is_scalar($valeur) || filter_var((string) $valeur, FILTER_VALIDATE_INT) === false) {
+                    throw new DomainException('Indique un nombre entier de billets pour chaque âge.');
+                }
+
+                $quantite = (int) $valeur;
+                if ($quantite < 0) {
+                    throw new DomainException('Le nombre de billets ne peut pas être négatif.');
+                }
+
+                $quantitesValidees[$idCategorie] = $quantite;
+                $nombreBillets += $quantite;
+                $total += $quantite * (float) $categorie['prix'];
+            }
+
+            if (array_diff(array_map('strval', array_keys($quantites)), array_map(
+                static fn (array $category): string => (string) $category['id_categorie'],
+                $categories
+            ))) {
+                throw new DomainException('Les catégories de billets envoyées ne sont pas valides.');
+            }
+
+            if ($nombreBillets < 1) {
+                throw new DomainException('Choisis au moins un billet.');
+            }
+
+            if (count($siegesChoisis) !== $nombreBillets) {
+                throw new DomainException('Le nombre de sièges choisis doit correspondre au nombre de billets.');
+            }
+
+            $siegesIds = [];
+            foreach ($siegesChoisis as $idSiege) {
+                if (!is_scalar($idSiege) || filter_var((string) $idSiege, FILTER_VALIDATE_INT) === false) {
+                    throw new DomainException('Un des sièges sélectionnés est invalide.');
+                }
+                $siegesIds[] = (int) $idSiege;
+            }
+            if (count(array_unique($siegesIds)) !== count($siegesIds)) {
+                throw new DomainException('Un même siège ne peut pas être sélectionné plusieurs fois.');
+            }
+
+            $siegesDisponibles = $this->trouverSieges($idSeance, (int) $seance['id_salle']);
+            $siegesDisponiblesIds = [];
+            foreach ($siegesDisponibles as $siege) {
+                if (!(int) $siege['occupe']) {
+                    $siegesDisponiblesIds[] = (int) $siege['id_siege'];
+                }
+            }
+            if (array_diff($siegesIds, $siegesDisponiblesIds)) {
+                throw new DomainException('Un siège choisi vient d’être réservé. Actualise la page et réessaie.');
+            }
+
+            $capacite = count($siegesDisponibles);
+            if ($nombreBillets > $capacite) {
+                throw new DomainException('Le nombre de billets dépasse la capacité de cette salle.');
+            }
+
+            $reference = 'RES-' . strtoupper(bin2hex(random_bytes(6)));
+            $stmtReservation = $this->db->prepare(
+                'INSERT INTO reservation (reference, id_utilisateur) VALUES (:reference, :id_utilisateur)'
+            );
+            $stmtReservation->execute([
+                'reference' => $reference,
+                'id_utilisateur' => $idUtilisateur,
+            ]);
+            $idReservation = (int) $this->db->lastInsertId();
+
+            $stmtStatut = $this->db->prepare("SELECT id_statut FROM statut_reservation WHERE nom_statut = 'EN_ATTENTE'");
+            $stmtStatut->execute();
+            $idStatut = $stmtStatut->fetchColumn();
+            if ($idStatut === false) {
+                throw new DomainException('Le statut initial des réservations n’est pas configuré.');
+            }
+
+            $stmtHistorique = $this->db->prepare(
+                'INSERT INTO historique_statut_reservation (id_reservation, id_statut, modifie_par) '
+                . 'VALUES (:id_reservation, :id_statut, :modifie_par)'
+            );
+            $stmtHistorique->execute([
+                'id_reservation' => $idReservation,
+                'id_statut' => (int) $idStatut,
+                'modifie_par' => $idUtilisateur,
+            ]);
+
+            $billets = [];
+            foreach ($categories as $categorie) {
+                $idCategorie = (int) $categorie['id_categorie'];
+                for ($i = 0; $i < $quantitesValidees[$idCategorie]; $i++) {
+                    $billets[] = $categorie;
+                }
+            }
+
+            $stmtBillet = $this->db->prepare(<<<'SQL'
+INSERT INTO billet (id_reservation, id_seance, id_siege, id_tarif, code_billet)
+VALUES (:id_reservation, :id_seance, :id_siege, :id_tarif, :code_billet)
+SQL);
+            foreach ($siegesIds as $index => $idSiege) {
+                $stmtBillet->execute([
+                    'id_reservation' => $idReservation,
+                    'id_seance' => $idSeance,
+                    'id_siege' => $idSiege,
+                    'id_tarif' => (int) $billets[$index]['id_tarif'],
+                    'code_billet' => 'BIL-' . strtoupper(bin2hex(random_bytes(8))),
+                ]);
+            }
+
+            $this->db->commit();
+            return $idReservation;
+        } catch (Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    /**
+     * @return array<string, mixed>|false
+     */
+    public function trouverConfirmation(int $idReservation, int $idUtilisateur): array|false
+    {
+        $stmtReservation = $this->db->prepare(<<<'SQL'
+SELECT r.id_reservation,
+       r.reference,
+       r.date_reservation,
+       ss.nom_statut
+FROM reservation r
+LEFT JOIN historique_statut_reservation h
+    ON h.id_reservation = r.id_reservation
+   AND h.id_historique = (
+       SELECT h2.id_historique
+       FROM historique_statut_reservation h2
+       WHERE h2.id_reservation = r.id_reservation
+       ORDER BY h2.date_modification DESC, h2.id_historique DESC
+       LIMIT 1
+   )
+LEFT JOIN statut_reservation ss ON ss.id_statut = h.id_statut
+WHERE r.id_reservation = :id_reservation
+  AND r.id_utilisateur = :id_utilisateur
+SQL);
+        $stmtReservation->execute([
+            'id_reservation' => $idReservation,
+            'id_utilisateur' => $idUtilisateur,
+        ]);
+        $reservation = $stmtReservation->fetch(PDO::FETCH_ASSOC);
+        if (!$reservation) {
+            return false;
+        }
+
+        $stmtBillets = $this->db->prepare(<<<'SQL'
+SELECT b.code_billet,
+       b.id_seance,
+       s.numero_rangee,
+       s.numero_siege,
+       c.nom_categorie,
+       c.age_min,
+       c.age_max,
+       t.prix
+FROM billet b
+JOIN siege s ON s.id_siege = b.id_siege
+JOIN tarif t ON t.id_tarif = b.id_tarif
+JOIN categorie_age c ON c.id_categorie = t.id_categorie
+WHERE b.id_reservation = :id_reservation
+ORDER BY s.numero_rangee, s.numero_siege
+SQL);
+        $stmtBillets->execute(['id_reservation' => $idReservation]);
+        $billets = $stmtBillets->fetchAll(PDO::FETCH_ASSOC);
+        $total = array_sum(array_map(static fn (array $billet): float => (float) $billet['prix'], $billets));
+
+        return [
+            'reservation' => $reservation,
+            'billets' => $billets,
+            'total' => $total,
+        ];
+    }
+}
