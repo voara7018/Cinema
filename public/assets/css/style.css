@@ -173,3 +173,230 @@
 .films .btn-secondary:disabled {
     opacity: 0.6;
 }
+
+.filtres-films {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 20px 0 28px;
+    padding: 18px;
+    background: #fff;
+    border-radius: 12px;
+}
+
+.filtres-films label {
+    display: flex;
+    flex: 1 1 180px;
+    flex-direction: column;
+    gap: 5px;
+    font-weight: 650;
+}
+
+.filtres-films input,
+.filtres-films select {
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 11px;
+    border: 1px solid #d7dce5;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--texte);
+    font: inherit;
+}
+
+.filtres-films .bouton {
+    margin: 0;
+}
+
+.pied-page nav {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 18px;
+}
+
+.pied-page a,
+.actions-film a {
+    color: #c7463c;
+    font-weight: 650;
+}
+
+.mini-affiche {
+    width: 52px;
+    height: 68px;
+    object-fit: cover;
+    border-radius: 4px;
+}
+
+.actions-film {
+    white-space: nowrap;
+}
+
+.actions-film form {
+    display: inline;
+}
+
+.lien-action {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: #c7463c;
+    cursor: pointer;
+}
+
+.danger-texte {
+    color: #9a3028;
+}
+
+.formulaire textarea {
+    width: 100%;
+    margin-top: 6px;
+    padding: 12px;
+    border: 1px solid #d7dce5;
+    border-radius: 8px;
+    font: inherit;
+}
+
+.ticket-page {
+    max-width: 720px;
+    margin: 0 auto;
+}
+
+.ticket-caisse {
+    width: min(100%, 430px);
+    margin: 20px auto;
+    padding: 26px;
+    border: 1px dashed #7b8493;
+    background: #fff;
+    color: #172033;
+    font-family: "Courier New", monospace;
+}
+
+.ticket-entete,
+.ticket-total,
+.ticket-ligne {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.ticket-entete {
+    flex-direction: column;
+    align-items: center;
+    padding-bottom: 18px;
+    border-bottom: 1px dashed #7b8493;
+    letter-spacing: 1px;
+}
+
+.ticket-entete strong {
+    font-size: 1.5rem;
+}
+
+.ticket-section {
+    padding: 16px 0;
+    border-bottom: 1px dashed #a8afba;
+}
+
+.ticket-section h1,
+.ticket-section h2,
+.ticket-section p {
+    margin: 0 0 7px;
+}
+
+.ticket-section h1 {
+    font-size: 1.2rem;
+}
+
+.ticket-section h2 {
+    font-size: 1rem;
+}
+
+.ticket-meta {
+    font-size: .88rem;
+}
+
+.ticket-ligne {
+    align-items: flex-start;
+    padding: 9px 0;
+}
+
+.ticket-ligne > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ticket-ligne small {
+    overflow-wrap: anywhere;
+    color: #596579;
+}
+
+.ticket-total {
+    padding: 16px 0;
+    border-bottom: 1px dashed #7b8493;
+    font-size: 1.05rem;
+}
+
+.ticket-note,
+.ticket-merci {
+    text-align: center;
+    font-size: .82rem;
+}
+
+.ticket-merci {
+    margin: 16px 0 0;
+    font-weight: 700;
+}
+
+.ticket-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 20px 0;
+}
+
+.ticket-actions .bouton {
+    margin: 0;
+}
+
+@media print {
+    @page {
+        size: 80mm auto;
+        margin: 4mm;
+    }
+
+    body {
+        background: #fff;
+        color: #000;
+        font-size: 12px;
+    }
+
+    .barre,
+    .pied-page,
+    .ticket-actions,
+    .alerte {
+        display: none !important;
+    }
+
+    .conteneur,
+    .ticket-page {
+        width: 100%;
+        max-width: none;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+    }
+
+    .ticket-caisse {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        box-shadow: none;
+    }
+}

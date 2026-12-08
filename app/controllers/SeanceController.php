@@ -99,13 +99,54 @@ SQL;
         $lignes = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         $films = $this->regrouperParFilm($lignes);
+        $recherche = isset($_GET['q']) && is_string($_GET['q'])
+            ? trim(mb_substr($_GET['q'], 0, 100))
+            : '';
+        $genre = isset($_GET['genre']) && is_string($_GET['genre'])
+            ? trim($_GET['genre'])
+            : '';
+        $tri = isset($_GET['tri']) && in_array($_GET['tri'], ['titre', 'seance'], true)
+            ? $_GET['tri']
+            : 'titre';
+
+        $genres = array_values(array_unique(array_filter(array_map(
+            static fn (array $film): string => trim((string) ($film['genre'] ?? '')),
+            $films
+        ))));
+        sort($genres, SORT_NATURAL | SORT_FLAG_CASE);
+
+        $films = array_values(array_filter($films, static function (array $film) use ($recherche, $genre): bool {
+            $correspondAuTitre = $recherche === ''
+                || mb_stripos((string) $film['titre'], $recherche) !== false;
+            $correspondAuGenre = $genre === '' || (string) $film['genre'] === $genre;
+
+            return $correspondAuTitre && $correspondAuGenre;
+        }));
+
+        usort($films, static function (array $a, array $b) use ($tri): int {
+            if ($tri === 'seance') {
+                $dateA = $a['seances'][0]['date_heure_debut'] ?? null;
+                $dateB = $b['seances'][0]['date_heure_debut'] ?? null;
+                $comparaison = $dateA <=> $dateB;
+                if ($comparaison !== 0) {
+                    return $comparaison;
+                }
+            }
+
+            return strcasecmp((string) $a['titre'], (string) $b['titre']);
+        });
+
         $utilisateur = $_SESSION['user'] ?? null;
 
         $this->app->render('accueil', [
-    'films'       => $films,
-    'utilisateur' => $utilisateur,
-    'titre'       => 'Cinéma en ligne'
-]);
+            'films' => $films,
+            'genres' => $genres,
+            'recherche' => $recherche,
+            'genreSelectionne' => $genre,
+            'tri' => $tri,
+            'utilisateur' => $utilisateur,
+            'titre' => 'Cinéma en ligne',
+        ]);
     }
 
     /**

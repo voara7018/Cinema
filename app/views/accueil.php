@@ -39,6 +39,35 @@ $films = $films ?? [];
         </div>
     </div>
 
+    <form class="filtres-films" method="get" action="/" role="search">
+        <label>
+            Rechercher un film
+            <input type="search" name="q" maxlength="100" value="<?= e($recherche ?? '') ?>" placeholder="Titre du film">
+        </label>
+        <label>
+            Genre
+            <select name="genre">
+                <option value="">Tous les genres</option>
+                <?php foreach ($genres ?? [] as $optionGenre): ?>
+                    <option value="<?= e($optionGenre) ?>" <?= ($genreSelectionne ?? '') === $optionGenre ? 'selected' : '' ?>>
+                        <?= e($optionGenre) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <label>
+            Trier par
+            <select name="tri">
+                <option value="titre" <?= ($tri ?? 'titre') === 'titre' ? 'selected' : '' ?>>Titre</option>
+                <option value="seance" <?= ($tri ?? '') === 'seance' ? 'selected' : '' ?>>Prochaine séance</option>
+            </select>
+        </label>
+        <button class="bouton" type="submit">Appliquer</button>
+        <?php if (!empty($recherche) || !empty($genreSelectionne) || ($tri ?? 'titre') !== 'titre'): ?>
+            <a class="bouton secondaire" href="/">Réinitialiser</a>
+        <?php endif; ?>
+    </form>
+
     <div class="row g-4">
 
         <?php foreach ($films as $film): ?>
@@ -200,7 +229,9 @@ $films = $films ?? [];
     <?php if (empty($films)): ?>
 
         <div class="alert alert-info text-center mt-4">
-            Aucun film n'est actuellement disponible.
+            <?= !empty($recherche) || !empty($genreSelectionne)
+                ? 'Aucun film ne correspond à ces critères.'
+                : 'Aucun film n’est actuellement disponible.' ?>
         </div>
 
     <?php endif; ?>
