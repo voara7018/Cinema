@@ -27,6 +27,19 @@ final class SeanceController
 
         // Regroupement des séances par film
         $films = $this->regrouperParFilm($lignes);
+        $genres = $this->seanceModel->getGenres();
+        $genreSelectionne = isset($_GET['genre']) && is_string($_GET['genre'])
+            ? trim($_GET['genre'])
+            : '';
+
+        if (!in_array($genreSelectionne, $genres, true)) {
+            $genreSelectionne = '';
+        } elseif ($genreSelectionne !== '') {
+            $films = array_values(array_filter(
+                $films,
+                static fn (array $film): bool => in_array($genreSelectionne, $film['genres'], true)
+            ));
+        }
 
         $utilisateur = $_SESSION['user'] ?? null;
 
@@ -34,7 +47,9 @@ final class SeanceController
         $this->app->render('accueil', [
             'films'       => $films,
             'utilisateur' => $utilisateur,
-            'titre'       => 'Cinéma en ligne'
+            'titre'       => 'Cinéma en ligne',
+            'genres'      => $genres,
+            'genreSelectionne' => $genreSelectionne,
         ]);
     }
 
@@ -57,12 +72,23 @@ final class SeanceController
                     'titre'       => $ligne['titre'],
                     'description' => $ligne['description'],
                     'realisateur' => $ligne['realisateur'],
-                    'genre'       => $ligne['genre'],
+                    'genres'      => [],
                     'duree'       => (int) $ligne['duree'],
                     'affiche'     => $ligne['affiche'],
                     'seances'     => [],
+                    'seance_ids'  => [],
                 ];
             }
+
+            if ($ligne['nom_genre'] !== null && !in_array($ligne['nom_genre'], $films[$id_film]['genres'], true)) {
+                $films[$id_film]['genres'][] = (string) $ligne['nom_genre'];
+            }
+
+            $idSeance = (int) $ligne['id_seance'];
+            if (isset($films[$id_film]['seance_ids'][$idSeance])) {
+                continue;
+            }
+            $films[$id_film]['seance_ids'][$idSeance] = true;
 
             $dateBrute = (string) ($ligne['date_heure_debut'] ?? '');
 
@@ -71,12 +97,17 @@ final class SeanceController
                 : null;
 
             $films[$id_film]['seances'][] = [
-                'id_seance'          => (int) $ligne['id_seance'],
+                'id_seance'          => $idSeance,
                 'date_heure_debut'   => $dateDebut,
                 'nom_salle'          => $ligne['nom_salle'],
                 'places_disponibles' => max(0, (int) $ligne['places_disponibles']),
             ];
         }
+
+        foreach ($films as &$film) {
+            unset($film['seance_ids']);
+        }
+        unset($film);
 
         return array_values($films);
     }

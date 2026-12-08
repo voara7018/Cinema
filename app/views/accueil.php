@@ -105,9 +105,13 @@ $films = $films ?? [];
 
                         <div class="d-flex gap-2 flex-wrap mb-3">
 
-                            <span class="badge text-bg-primary">
-                                <?= $e($film['genre'] ?? 'Genre non renseigné') ?>
-                            </span>
+                            <?php if (!empty($film['genres'])): ?>
+                                <?php foreach ($film['genres'] as $genre): ?>
+                                    <span class="badge text-bg-primary"><?= $e($genre) ?></span>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <span class="badge text-bg-primary">Genre non renseigné</span>
+                            <?php endif; ?>
 
                             <span class="badge text-bg-light border text-dark">
                                 <?= $e($formatDuree((int) $film['duree'])) ?>

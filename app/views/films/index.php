@@ -24,7 +24,7 @@
                         <?php endif; ?>
                     </td>
                     <td><?= e($film['titre']) ?></td>
-                    <td><?= e($film['genre'] ?? '—') ?></td>
+                    <td><?= e($film['genres'] ? implode(', ', $film['genres']) : '—') ?></td>
                     <td><?= (int) $film['duree'] ?> min</td>
                     <td class="actions-film">
                         <a href="/backoffice/films/<?= (int) $film['id_film'] ?>/modifier">Modifier</a>

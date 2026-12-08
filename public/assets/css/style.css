@@ -259,6 +259,36 @@
     font: inherit;
 }
 
+.formulaire .genres-film {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin: 16px 0;
+    padding: 14px;
+    border: 1px solid #d7dce5;
+    border-radius: 8px;
+}
+
+.formulaire .genres-film legend {
+    float: none;
+    width: auto;
+    padding: 0 6px;
+    font-weight: 700;
+}
+
+.formulaire .genres-film label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0;
+    font-weight: 500;
+}
+
+.formulaire .genres-film input[type="checkbox"] {
+    width: auto;
+    margin: 0;
+}
+
 .ticket-page {
     max-width: 720px;
     margin: 0 auto;

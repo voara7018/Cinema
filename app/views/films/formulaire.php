@@ -2,6 +2,8 @@
 <?php
 $film = $film ?? [];
 $idFilm = $idFilm ?? null;
+$genresDisponibles = $genresDisponibles ?? [];
+$genresSelectionnes = array_map('intval', $film['genre_ids'] ?? []);
 $valeur = static fn (string $champ): string => e(isset($film[$champ]) && is_scalar($film[$champ]) ? (string) $film[$champ] : '');
 ?>
 <section class="carte formulaire">
@@ -20,9 +22,20 @@ $valeur = static fn (string $champ): string => e(isset($film[$champ]) && is_scal
         <label>Titre
             <input name="titre" required maxlength="200" value="<?= $valeur('titre') ?>">
         </label>
-        <label>Genre
-            <input name="genre" maxlength="100" value="<?= $valeur('genre') ?>">
-        </label>
+        <fieldset class="genres-film">
+            <legend>Genres</legend>
+            <?php if ($genresDisponibles): ?>
+                <?php foreach ($genresDisponibles as $genre): ?>
+                    <label>
+                        <input type="checkbox" name="genre_ids[]" value="<?= (int) $genre['id_genre'] ?>"
+                            <?= in_array((int) $genre['id_genre'], $genresSelectionnes, true) ? 'checked' : '' ?>>
+                        <?= e($genre['nom_genre']) ?>
+                    </label>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <p>Aucun genre n’est disponible.</p>
+            <?php endif; ?>
+        </fieldset>
         <label>Réalisateur
             <input name="realisateur" maxlength="150" value="<?= $valeur('realisateur') ?>">
         </label>
