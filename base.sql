@@ -22,6 +22,13 @@ CREATE TABLE utilisateur (
 );
 
 
+CREATE TABLE reinitialisation_mot_de_passe (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_utilisateur INTEGER NOT NULL,
+    token VARCHAR(255) NOT NULL,
+    date_expiration DATETIME NOT NULL,
+    FOREIGN KEY (id_utilisateur) REFERENCES utilisateur(id_utilisateur)
+);
 
 CREATE TABLE film (
     id_film INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -99,4 +99,42 @@ class UtilisateurModel
         $req->execute($params);
         return (int) $req->fetchColumn() > 0;
     }
+
+    public function creerTokenReinitialisation(int $idUtilisateur, string $token): bool {
+        $req = $this->db->prepare(
+            'INSERT INTO reinitialisation_mot_de_passe
+            (id_utilisateur, token, date_expiration)
+            VALUES (:id, :token, :expiration)'
+        );
+
+        return $req->execute(['id' => $idUtilisateur, 'token' => $token, 'expiration' => date('Y-m-d H:i:s', strtotime('+30 minutes'))]);
+    }
+
+    public function trouverTokenValide(string $token): array|false {
+        $req = $this->db->prepare(
+            'SELECT id_utilisateur
+            FROM reinitialisation_mot_de_passe
+            WHERE token = :token
+            AND date_expiration > CURRENT_TIMESTAMP
+            LIMIT 1'
+        );
+
+        $req->execute(['token' => $token]);
+
+        return $req->fetch(PDO::FETCH_ASSOC);
+    }
+
+    public function modifierMotDePasse(int $idUtilisateur, string $hash): bool {
+        $req = $this->db->prepare(
+            'UPDATE utilisateur
+            SET mot_de_passe = :hash
+            WHERE id_utilisateur = :id'
+        );
+
+        return $req->execute([ 'hash' => $hash, 'id' => $idUtilisateur ]);
+    }
+
+
+
+
 }

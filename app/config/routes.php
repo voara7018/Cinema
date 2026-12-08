@@ -20,6 +20,8 @@ $router->group('', function (Router $router) {
     // Espace visiteurs
     $router->get('/connexion', [AuthController::class, 'connexionForm']);
     $router->post('/connexion', [AuthController::class, 'connexion']);
+    Flight::route('GET /mdp_oublie', ['app\controllers\AuthController', 'motDePasseOublieForm']);
+    Flight::route('POST /mdp_oublie', ['app\controllers\AuthController', 'motDePasseOublie']);
 
     // Espace gestionnaire 
     $router->get('/gestionnaire/connexion', [AuthController::class, 'gestionnaireForm']);

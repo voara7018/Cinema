@@ -102,4 +102,11 @@ class AuthController
         flash('success', 'Tu es déconnecté.');
         Flight::redirect('/');
     }
+
+    public static function motDePasseOublieForm(): void {
+        Flight::render('auth/mot_de_passe_oublie', [
+            'titre' => 'Mot de passe oublié'
+        ]);
+    }
+
 }
