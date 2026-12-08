@@ -79,6 +79,8 @@ final class ReservationController
             $quantites = [];
             $siegesChoisis = [];
         } else {
+            $quantites = array_filter($quantites, 'is_scalar');
+            $siegesChoisis = array_values(array_filter($siegesChoisis, 'is_scalar'));
             try {
                 $idReservation = $this->reservations->creerReservation(
                     (int) $_SESSION['user']['id'],

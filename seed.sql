@@ -123,7 +123,7 @@ INSERT INTO film (
     'Tim Burton',
     105,
     '2024-09-06',
-    'uploads/films/Beetlejuice Beetlejuice (2024).jpeg',
+    'assets/img/Beetlejuice Beetlejuice (2024).jpeg',
     NULL
 ),
 (
@@ -132,7 +132,7 @@ INSERT INTO film (
     'Álex de la Iglesia',
     110,
     '2013-09-27',
-    'uploads/films/Witching & Bitching (2013).jpeg',
+    'assets/img/Witching & Bitching (2013).jpeg',
     NULL
 ),
 (
@@ -141,7 +141,7 @@ INSERT INTO film (
     'Sean Anders',
     127,
     '2022-11-18',
-    'uploads/films/Spirited (2022).jpeg',
+    'assets/img/Spirited (2022).jpeg',
     NULL
 ),
 (
@@ -150,7 +150,7 @@ INSERT INTO film (
     'Peter Farrelly, Bobby Farrelly',
     114,
     '2001-11-09',
-    'uploads/films/Shallow Hal (2001).jpeg',
+    'assets/img/Shallow Hal (2001).jpeg',
     NULL
 ),
 (
@@ -159,7 +159,7 @@ INSERT INTO film (
     'David Derrick Jr., Jason Hand, Dana Ledoux Miller',
     100,
     '2024-11-27',
-    'uploads/films/Moana 2 (2024).jpeg',
+    'assets/img/Moana 2 (2024).jpeg',
     NULL
 ),
 (
@@ -168,7 +168,7 @@ INSERT INTO film (
     'Wanuri Kahiu',
     111,
     '2022-08-17',
-    'uploads/films/Look Both Ways (2022).jpeg',
+    'assets/img/Look Both Ways (2022).jpeg',
     NULL
 ),
 (
@@ -177,7 +177,7 @@ INSERT INTO film (
     'Greta Gerwig',
     114,
     '2023-07-21',
-    'uploads/films/Barbie (2023).jpeg',
+    'assets/img/Barbie (2023).jpeg',
     NULL
 ),
 (
@@ -186,30 +186,6 @@ INSERT INTO film (
     'Gary Winick',
     98,
     '2004-04-23',
-    'uploads/films/13 Going On 30 (2004).jpeg',
+    'assets/img/13 Going On 30 (2004).jpeg',
     NULL
-);
-
-INSERT INTO film_genre (id_film, id_genre)
-SELECT f.id_film, g.id_genre
-FROM film f
-JOIN genre g ON g.nom_genre = CASE f.titre
-    WHEN 'Beetlejuice Beetlejuice' THEN 'Comédie'
-    WHEN 'Witching & Bitching' THEN 'Fantastique'
-    WHEN 'Spirited' THEN 'Comédie'
-    WHEN 'Shallow Hal' THEN 'Romance'
-    WHEN 'Moana 2' THEN 'Animation'
-    WHEN 'Look Both Ways' THEN 'Drame'
-    WHEN 'Barbie' THEN 'Aventure'
-    WHEN '13 Going on 30' THEN 'Fantastique'
-END
-WHERE f.titre IN (
-    'Beetlejuice Beetlejuice',
-    'Witching & Bitching',
-    'Spirited',
-    'Shallow Hal',
-    'Moana 2',
-    'Look Both Ways',
-    'Barbie',
-    '13 Going on 30'
 );

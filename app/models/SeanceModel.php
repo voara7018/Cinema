@@ -143,7 +143,10 @@ SQL;
     public function listerPourAdministration(): array
     {
         $stmt = $this->db->query(
-            "SELECT s.id_seance, f.titre, sa.nom_salle, s.date_heure_debut,
+            "SELECT s.id_seance, s.id_film, s.id_salle, f.titre, sa.nom_salle, s.date_heure_debut,
+                    EXISTS (
+                        SELECT 1 FROM billet b WHERE b.id_seance = s.id_seance
+                    ) AS a_billets,
                     COALESCE((
                         SELECT ss.nom_statut
                         FROM historique_statut_seance hss
@@ -161,6 +164,33 @@ SQL;
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * @return array<string, mixed>|false
+     */
+    public function trouverPourModification(int $idSeance): array|false
+    {
+        $stmt = $this->db->prepare(
+            "SELECT s.id_seance, s.id_film, s.id_salle, s.date_heure_debut,
+                    COALESCE((
+                        SELECT ss.nom_statut
+                        FROM historique_statut_seance hss
+                        INNER JOIN statut_seance ss ON ss.id_statut = hss.id_statut
+                        WHERE hss.id_seance = s.id_seance
+                        ORDER BY hss.date_modification DESC, hss.id_historique DESC
+                        LIMIT 1
+                    ), 'INCONNU') AS statut,
+                    EXISTS (
+                        SELECT 1 FROM billet b WHERE b.id_seance = s.id_seance
+                    ) AS a_billets
+             FROM seance s
+             WHERE s.id_seance = :id_seance
+               AND s.date_heure_debut > datetime('now', 'localtime')"
+        );
+        $stmt->execute(['id_seance' => $idSeance]);
+
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
     public function creer(
         int $idFilm,
         int $idSalle,
@@ -170,55 +200,7 @@ SQL;
         $this->db->beginTransaction();
 
         try {
-            $filmStmt = $this->db->prepare(
-                "SELECT duree, date_expiration
-                 FROM film
-                 WHERE id_film = :id_film
-                   AND (date_expiration IS NULL OR date_expiration >= date(:date_debut))"
-            );
-            $filmStmt->execute([
-                'id_film' => $idFilm,
-                'date_debut' => $dateDebut->format('Y-m-d'),
-            ]);
-            $film = $filmStmt->fetch(PDO::FETCH_ASSOC);
-
-            if ($film === false) {
-                throw new DomainException('Le film sélectionné est introuvable ou ne sera plus disponible à cette date.');
-            }
-
-            $salleStmt = $this->db->prepare('SELECT 1 FROM salle WHERE id_salle = :id_salle');
-            $salleStmt->execute(['id_salle' => $idSalle]);
-            if ($salleStmt->fetchColumn() === false) {
-                throw new DomainException('La salle sélectionnée est introuvable.');
-            }
-
-            $dateFin = $dateDebut->modify('+' . (int) $film['duree'] . ' minutes');
-            $conflitStmt = $this->db->prepare(
-                "SELECT 1
-                 FROM seance s
-                 INNER JOIN film f ON f.id_film = s.id_film
-                 WHERE s.id_salle = :id_salle
-                   AND s.date_heure_debut < :date_fin
-                   AND datetime(s.date_heure_debut, printf('+%d minutes', f.duree)) > :date_debut
-                   AND COALESCE((
-                       SELECT ss.nom_statut
-                       FROM historique_statut_seance hss
-                       INNER JOIN statut_seance ss ON ss.id_statut = hss.id_statut
-                       WHERE hss.id_seance = s.id_seance
-                       ORDER BY hss.date_modification DESC, hss.id_historique DESC
-                       LIMIT 1
-                   ), 'PROGRAMMEE') <> 'ANNULEE'
-                 LIMIT 1"
-            );
-            $conflitStmt->execute([
-                'id_salle' => $idSalle,
-                'date_debut' => $dateDebut->format('Y-m-d H:i:s'),
-                'date_fin' => $dateFin->format('Y-m-d H:i:s'),
-            ]);
-
-            if ($conflitStmt->fetchColumn() !== false) {
-                throw new DomainException('Cette salle a déjà une séance sur cet horaire.');
-            }
+            $film = $this->verifierDisponibilite($idFilm, $idSalle, $dateDebut);
 
             $statutStmt = $this->db->prepare(
                 "SELECT id_statut FROM statut_seance WHERE nom_statut = 'PROGRAMMEE'"
@@ -258,6 +240,142 @@ SQL;
             }
             throw $exception;
         }
+    }
+
+    public function modifier(
+        int $idSeance,
+        int $idFilm,
+        int $idSalle,
+        DateTimeImmutable $dateDebut
+    ): void {
+        $this->db->beginTransaction();
+
+        try {
+            $seance = $this->trouverPourModification($idSeance);
+            if ($seance === false || $seance['statut'] !== 'PROGRAMMEE') {
+                throw new DomainException('Cette séance n’est plus modifiable.');
+            }
+            if ((int) $seance['a_billets'] !== 0) {
+                throw new DomainException('Cette séance a déjà des billets réservés et ne peut pas être modifiée.');
+            }
+
+            $this->verifierDisponibilite($idFilm, $idSalle, $dateDebut, $idSeance);
+            $stmt = $this->db->prepare(
+                'UPDATE seance
+                 SET id_film = :id_film, id_salle = :id_salle, date_heure_debut = :date_heure_debut
+                 WHERE id_seance = :id_seance'
+            );
+            $stmt->execute([
+                'id_film' => $idFilm,
+                'id_salle' => $idSalle,
+                'date_heure_debut' => $dateDebut->format('Y-m-d H:i:s'),
+                'id_seance' => $idSeance,
+            ]);
+
+            $this->db->commit();
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    public function supprimer(int $idSeance): void
+    {
+        $this->db->beginTransaction();
+
+        try {
+            $seance = $this->trouverPourModification($idSeance);
+            if ($seance === false || $seance['statut'] !== 'PROGRAMMEE') {
+                throw new DomainException('Seules les séances futures programmées peuvent être supprimées.');
+            }
+            if ((int) $seance['a_billets'] !== 0) {
+                throw new DomainException('Cette séance a déjà des billets réservés. Annule les réservations avant de la supprimer.');
+            }
+
+            $annulations = $this->db->prepare('DELETE FROM annulation_seance WHERE id_seance = :id_seance');
+            $annulations->execute(['id_seance' => $idSeance]);
+            $historique = $this->db->prepare('DELETE FROM historique_statut_seance WHERE id_seance = :id_seance');
+            $historique->execute(['id_seance' => $idSeance]);
+            $suppression = $this->db->prepare(
+                'DELETE FROM seance WHERE id_seance = :id_seance'
+            );
+            $suppression->execute(['id_seance' => $idSeance]);
+
+            if ($suppression->rowCount() !== 1) {
+                throw new DomainException('La séance n’a pas pu être supprimée.');
+            }
+
+            $this->db->commit();
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function verifierDisponibilite(
+        int $idFilm,
+        int $idSalle,
+        DateTimeImmutable $dateDebut,
+        ?int $idSeanceIgnoree = null
+    ): array {
+        $filmStmt = $this->db->prepare(
+            "SELECT duree
+             FROM film
+             WHERE id_film = :id_film
+               AND (date_expiration IS NULL OR date_expiration >= date(:date_debut))"
+        );
+        $filmStmt->execute([
+            'id_film' => $idFilm,
+            'date_debut' => $dateDebut->format('Y-m-d'),
+        ]);
+        $film = $filmStmt->fetch(PDO::FETCH_ASSOC);
+        if ($film === false) {
+            throw new DomainException('Le film sélectionné est introuvable ou ne sera plus disponible à cette date.');
+        }
+
+        $salleStmt = $this->db->prepare('SELECT 1 FROM salle WHERE id_salle = :id_salle');
+        $salleStmt->execute(['id_salle' => $idSalle]);
+        if ($salleStmt->fetchColumn() === false) {
+            throw new DomainException('La salle sélectionnée est introuvable.');
+        }
+
+        $dateFin = $dateDebut->modify('+' . (int) $film['duree'] . ' minutes');
+        $conflitStmt = $this->db->prepare(
+            "SELECT 1
+             FROM seance s
+             INNER JOIN film f ON f.id_film = s.id_film
+             WHERE s.id_salle = :id_salle
+               AND (:id_seance IS NULL OR s.id_seance <> :id_seance)
+               AND s.date_heure_debut < :date_fin
+               AND datetime(s.date_heure_debut, printf('+%d minutes', f.duree)) > :date_debut
+               AND COALESCE((
+                   SELECT ss.nom_statut
+                   FROM historique_statut_seance hss
+                   INNER JOIN statut_seance ss ON ss.id_statut = hss.id_statut
+                   WHERE hss.id_seance = s.id_seance
+                   ORDER BY hss.date_modification DESC, hss.id_historique DESC
+                   LIMIT 1
+               ), 'PROGRAMMEE') <> 'ANNULEE'
+             LIMIT 1"
+        );
+        $conflitStmt->execute([
+            'id_salle' => $idSalle,
+            'id_seance' => $idSeanceIgnoree,
+            'date_debut' => $dateDebut->format('Y-m-d H:i:s'),
+            'date_fin' => $dateFin->format('Y-m-d H:i:s'),
+        ]);
+        if ($conflitStmt->fetchColumn() !== false) {
+            throw new DomainException('Cette salle a déjà une séance sur cet horaire.');
+        }
+
+        return $film;
     }
 
     /**

@@ -68,19 +68,39 @@ $saisie = $saisie ?? [];
     <div class="tableau-wrap">
         <table>
             <thead>
-                <tr><th>Film</th><th>Date et heure</th><th>Salle</th><th>Statut</th></tr>
+                <tr><th>Film</th><th>Date et heure</th><th>Salle</th><th>Statut</th><th>Actions</th></tr>
             </thead>
             <tbody>
                 <?php foreach ($seances as $seance): ?>
+                    <?php
+                    $modifiable = $seance['statut'] === 'PROGRAMMEE'
+                        && new DateTimeImmutable($seance['date_heure_debut']) > new DateTimeImmutable();
+                    ?>
                     <tr>
                         <td><?= e($seance['titre']) ?></td>
                         <td><?= e((new DateTimeImmutable($seance['date_heure_debut']))->format('d/m/Y à H\hi')) ?></td>
                         <td><?= e($seance['nom_salle']) ?></td>
                         <td><?= e($seance['statut']) ?></td>
+                        <td class="actions-film">
+                            <?php if ($modifiable): ?>
+                                <?php if (!(int) $seance['a_billets']): ?>
+                                    <a href="/admin/seances/<?= (int) $seance['id_seance'] ?>/modifier">Modifier</a>
+                                    <form method="post" action="/admin/seances/<?= (int) $seance['id_seance'] ?>/supprimer"
+                                          onsubmit="return confirm('Supprimer cette séance ? Cette action est définitive.');">
+                                        <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
+                                        <button class="lien-action danger-texte" type="submit">Supprimer</button>
+                                    </form>
+                                <?php else: ?>
+                                    <span>Billets réservés : modification et suppression indisponibles</span>
+                                <?php endif; ?>
+                            <?php else: ?>
+                                <span>Historique</span>
+                            <?php endif; ?>
+                        </td>
                     </tr>
                 <?php endforeach; ?>
                 <?php if (!$seances): ?>
-                    <tr><td colspan="4" class="vide">Aucune séance n’est encore enregistrée.</td></tr>
+                    <tr><td colspan="5" class="vide">Aucune séance n’est encore enregistrée.</td></tr>
                 <?php endif; ?>
             </tbody>
         </table>

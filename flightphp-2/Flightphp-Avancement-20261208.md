@@ -36,9 +36,9 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Produits et catégories | En cours | 8 déc-10h |
+| 1 | Produits et catégories | Terminé | 8 déc-10h |
 | 2 | Commandes et lignes de commande | En cours | 8 déc-10h |
-| 3 | Tri, recherche et filtres | En cours | 11h30 |
+| 3 | Tri, recherche et filtres | Terminé | 8 déc-11h30 |
 | 4 | Formulaires complets | À faire | … |
 | 5 | Suppression logique et suppression définitive | À faire | … |
 | 6 | Tableau de bord | À faire | … |
@@ -53,11 +53,11 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Category` et `Product` ajoutées au schéma | [x] | 8déc | … |
-| Liste des produits avec leur catégorie | [x] | 8déc | … |
-| Détail d'un produit | [x] | 8déc | … |
-| Création et modification d'un produit (prix, stock, catégorie) | [x] | 8déc | … |
-| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [x] | 8déc | … |
+| Tables `Category` et `Product` ajoutées au schéma | [x] | 8déc | 4106 |
+| Liste des produits avec leur catégorie | [x] | 8déc | 4106 |
+| Détail d'un produit | [x] | 8déc | 4106 |
+| Création et modification d'un produit (prix, stock, catégorie) | [x] | 8déc | 4106 |
+| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [x] | 8déc | 4106 |
 
 **Choix de modélisation justifiés (clés étrangères, contraintes sur le prix et le stock) :**
 
@@ -76,14 +76,14 @@ La disponnibilité est calculer par le nombre de siege dans table `siege` et ded
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Order` et `OrderLine` ajoutées au schéma | [x] | 8déc | … |
-| Création d'une commande avec plusieurs lignes | [x] | 8déc | … |
-| Prix unitaire copié dans la ligne (`unit_price`) | [x] | 8déc | … |
-| Total de la commande recalculé à chaque modification des lignes | [x] | 8déc | … |
-| Statuts (draft, validated, delivered, cancelled) et changements de statut | [ ] | 8déc | … |
-| Liste et détail d'une commande avec le client et les lignes | [x] | 8déc | … |
-| Un utilisateur ne modifie que ses propres commandes | [x] | 8déc | … |
-| Annulation d'une commande par le gestionnaire | [x] | 8déc | … |
+| Tables `Order` et `OrderLine` ajoutées au schéma | [x] | 8déc | 4244 |
+| Création d'une commande avec plusieurs lignes | [x] | 8déc | 4244 |
+| Prix unitaire copié dans la ligne (`unit_price`) | [x] | 8déc | 4244 |
+| Total de la commande recalculé à chaque modification des lignes | [x] | 8déc | 4244 |
+| Statuts (draft, validated, delivered, cancelled) et changements de statut | [ ] | … | … |
+| Liste et détail d'une commande avec le client et les lignes | [x] | 8déc | 4244 |
+| Un utilisateur ne modifie que ses propres commandes | [x] | 8déc | 4244 |
+| Annulation d'une commande par le gestionnaire | [x] | 8déc | 4244 |
 
 **Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
 
@@ -99,11 +99,11 @@ Le code vérifie que le détail et le ticket appartiennent à l'identifiant du c
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tri par colonne sur l'ensemble des données (côté serveur) | [x] | 8déc | … |
-| Recherche textuelle avec délai de déclenchement | [x] | 8déc | … |
-| Filtres (statut, date, catégorie) | [x] | 8déc | … |
-| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [x] | 8déc | … |
-| Message clair quand aucun résultat ne correspond | [x] | 8déc | … |
+| Tri par colonne sur l'ensemble des données (côté serveur) | [x] | 8déc | 4106-4244 |
+| Recherche textuelle avec délai de déclenchement | [x] | 8déc | 4106-4244 |
+| Filtres (statut, date, catégorie) | [x] | 8déc | 4106-4244 |
+| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [x] | 8déc | 4106-4244 |
+| Message clair quand aucun résultat ne correspond | [x] | 8déc | 4106-4244 |
 
 **Explication en 3 lignes : chemin d'un filtre depuis la page jusqu'à la requête SQL :**
 
@@ -116,14 +116,21 @@ Le formulaire admin envoie recherche, statut, dates et catégorie dans l’URL p
 ## Étape 4 : Formulaires complets
 
 - [ ] Message d'erreur affiché près du champ concerné
-- [ ] Saisie conservée après une erreur
-- [ ] Protection contre le double envoi (bouton désactivé ou jeton)
-- [ ] Validation côté serveur au moins aussi stricte que côté client
-- [ ] Règles de validation de chaque formulaire listées dans le tableau ci-dessous
+- [x] Saisie conservée après une erreur (hors mots de passe et fichier d’affiche, à re-sélectionner)
+- [x] Protection contre le double envoi (bouton désactivé pendant l’envoi des formulaires POST)
+- [x] Validation côté serveur au moins aussi stricte que côté client
+- [x] Règles de validation des formulaires principaux listées dans le tableau ci-dessous
 
 | Formulaire | Règles de validation | Message d'erreur affiché |
 |---|---|---|
-| … | … | … |
+| Inscription client | Nom 3–100 caractères ; e-mail valide, max. 150 caractères et unique ; mot de passe 8–72 caractères ; téléphone facultatif | |
+| Connexion client / admin | E-mail valide, max. 150 caractères ; compte actif, rôle attendu et mot de passe correct | |
+| Ajout / modification client | Nom 3–100 caractères ; e-mail valide, max. 150 caractères et unique ; téléphone facultatif ; mot de passe provisoire 8–72 caractères à la création | |
+| Ajout / modification film | Titre obligatoire (max. 200) ; réalisateur max. 150 ; durée entière positive ; dates valides et expiration après sortie ; genres existants ; affiche image autorisée de 5 Mo max. | |
+| Ajout / modification séance | Film et salle existants ; date valide dans le futur ; film disponible à cette date ; aucun chevauchement dans la salle ; séances ayant des billets non modifiables | |
+| Réservation | Quantités entières positives ou nulles ; au moins un billet ; nombre de sièges égal au nombre de billets ; sièges uniques et encore disponibles ; capacité respectée | |
+
+Les mots de passe ne sont jamais réaffichés après une erreur. Les valeurs d’un fichier envoyé ne peuvent pas être restaurées par le navigateur et doivent être choisies à nouveau.
 
 ---
 
@@ -145,7 +152,7 @@ Le formulaire admin envoie recherche, statut, dates et catégorie dans l’URL p
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Commandes du jour | [ ] | … | … |
+| Commandes du jour | [x] | 8déc | 4106 |
 | Chiffre d'affaires | [ ] | … | … |
 | Commandes en attente | [ ] | … | … |
 | Choix de la période | [ ] | … | … |

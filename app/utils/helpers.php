@@ -11,6 +11,7 @@ function csrf_token(): string
 function csrf_verifier(): bool
 {
     return isset($_POST['_csrf'], $_SESSION['csrf'])
+        && is_string($_POST['_csrf'])
         && hash_equals($_SESSION['csrf'], $_POST['_csrf']);
 }
 
@@ -29,9 +30,24 @@ function old(string $key, string $default = ''): string
     return e($_SESSION['old'][$key] ?? $default);
 }
 
-function garder_saisie(): void
+function garder_saisie(array $champsAutorises = []): void
 {
-    $_SESSION['old'] = $_POST;
+    $saisie = [];
+    foreach ($_POST as $cle => $valeur) {
+        if (
+            !is_string($cle)
+            || $cle === '_csrf'
+            || preg_match('/password|mot_de_passe/i', $cle)
+            || !is_scalar($valeur)
+            || ($champsAutorises !== [] && !in_array($cle, $champsAutorises, true))
+        ) {
+            continue;
+        }
+
+        $saisie[$cle] = (string) $valeur;
+    }
+
+    $_SESSION['old'] = $saisie;
 }
 
 function nettoyer_saisie(): void
