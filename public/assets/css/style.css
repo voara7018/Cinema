@@ -259,140 +259,6 @@
     font: inherit;
 }
 
-.formulaire .genres-film {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 18px;
-    margin: 16px 0;
-    padding: 14px;
-    border: 1px solid #d7dce5;
-    border-radius: 8px;
-}
-
-.formulaire .genres-film legend {
-    float: none;
-    width: auto;
-    padding: 0 6px;
-    font-weight: 700;
-}
-
-.formulaire .genres-film label {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    margin: 0;
-    font-weight: 500;
-}
-
-.formulaire .genres-film input[type="checkbox"] {
-    width: auto;
-    margin: 0;
-}
-
-.ticket-page {
-    max-width: 720px;
-    margin: 0 auto;
-}
-
-.ticket-caisse {
-    width: min(100%, 430px);
-    margin: 20px auto;
-    padding: 26px;
-    border: 1px dashed #7b8493;
-    background: #fff;
-    color: #172033;
-    font-family: "Courier New", monospace;
-}
-
-.ticket-entete,
-.ticket-total,
-.ticket-ligne {
-    display: flex;
-    justify-content: space-between;
-    gap: 14px;
-}
-
-.ticket-entete {
-    flex-direction: column;
-    align-items: center;
-    padding-bottom: 18px;
-    border-bottom: 1px dashed #7b8493;
-    letter-spacing: 1px;
-}
-
-.ticket-entete strong {
-    font-size: 1.5rem;
-}
-
-.ticket-section {
-    padding: 16px 0;
-    border-bottom: 1px dashed #a8afba;
-}
-
-.ticket-section h1,
-.ticket-section h2,
-.ticket-section p {
-    margin: 0 0 7px;
-}
-
-.ticket-section h1 {
-    font-size: 1.2rem;
-}
-
-.ticket-section h2 {
-    font-size: 1rem;
-}
-
-.ticket-meta {
-    font-size: .88rem;
-}
-
-.ticket-ligne {
-    align-items: flex-start;
-    padding: 9px 0;
-}
-
-.ticket-ligne > div {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.ticket-ligne small {
-    overflow-wrap: anywhere;
-    color: #596579;
-}
-
-.ticket-total {
-    padding: 16px 0;
-    border-bottom: 1px dashed #7b8493;
-    font-size: 1.05rem;
-}
-
-.ticket-note,
-.ticket-merci {
-    text-align: center;
-    font-size: .82rem;
-}
-
-.ticket-merci {
-    margin: 16px 0 0;
-    font-weight: 700;
-}
-
-.ticket-actions {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 20px 0;
-}
-
-.ticket-actions .bouton {
-    margin: 0;
-}
-
 @media print {
     @page {
         size: 80mm auto;
@@ -421,12 +287,427 @@
         padding: 0;
     }
 
-    .ticket-caisse {
-        width: 100%;
-        max-width: none;
-        margin: 0;
-        padding: 0;
-        border: 0;
+}
+
+.ticket-page {
+    max-width: 900px;
+}
+
+.ticket-introduction {
+    margin-bottom: 24px;
+    text-align: center;
+}
+
+.ticket-introduction h1 {
+    margin: 4px 0;
+}
+
+.cinema-ticket {
+    --main-shift: 0px;
+    --coupon-shift: 0px;
+    --coupon-rotation: 0deg;
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22px minmax(190px, .42fr);
+    overflow: hidden;
+    border: 1px solid #e1e5eb;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 18px 48px #1720331a;
+    animation: ticket-arrive .65s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.cinema-ticket[data-dragging],
+.cinema-ticket[data-torn] {
+    overflow: visible;
+}
+
+.ticket-main {
+    min-width: 0;
+    padding: 32px clamp(18px, 4vw, 42px);
+    background: linear-gradient(140deg, #fff 0%, #fbfcfe 100%);
+    transform: translateX(var(--main-shift));
+    transition: transform .12s ease-out, box-shadow .45s ease;
+}
+
+.ticket-coupon {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+    padding: 28px 20px;
+    background: #f8f2f1;
+    transform: translateX(var(--coupon-shift)) rotate(var(--coupon-rotation));
+    transform-origin: left center;
+    transition: transform .12s ease-out, box-shadow .45s ease;
+}
+
+.ticket-perforation {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    background: #fff;
+}
+
+.ticket-perforation-line {
+    position: absolute;
+    top: 18px;
+    bottom: 18px;
+    border-left: 2px dashed #c3cad6;
+}
+
+.ticket-notch {
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--fond);
+    transform: translateX(-50%);
+}
+
+.ticket-notch-top {
+    top: -11px;
+}
+
+.ticket-notch-bottom {
+    bottom: -11px;
+}
+
+.ticket-brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid #edf0f4;
+}
+
+.ticket-logo {
+    color: var(--nuit);
+    font-size: 19px;
+    font-weight: 900;
+    letter-spacing: 2px;
+}
+
+.ticket-kind,
+.ticket-label {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.3px;
+}
+
+.ticket-film {
+    padding: 24px 0;
+}
+
+.ticket-film h2 {
+    margin: 5px 0;
+    color: var(--nuit);
+    font-size: clamp(22px, 3vw, 32px);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+.ticket-screening {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-weight: 650;
+}
+
+.ticket-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    padding: 18px 0;
+    border-top: 1px dashed #d7dce5;
+    border-bottom: 1px dashed #d7dce5;
+}
+
+.ticket-detail-grid > div {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ticket-detail-grid strong,
+.ticket-detail-grid small,
+.ticket-seat-row small {
+    overflow-wrap: anywhere;
+}
+
+.ticket-detail-grid small,
+.ticket-seat-row small {
+    color: var(--muted);
+}
+
+.ticket-seats {
+    padding-top: 18px;
+}
+
+.ticket-seat-list {
+    margin-top: 8px;
+}
+
+.ticket-seat-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #edf0f4;
+}
+
+.ticket-seat-row > span {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.ticket-seat-row > strong {
+    flex-shrink: 0;
+}
+
+.ticket-main-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 2px solid var(--nuit);
+    font-weight: 850;
+}
+
+.ticket-main-footer strong {
+    color: var(--accent);
+    white-space: nowrap;
+}
+
+.ticket-coupon .ticket-label {
+    color: var(--accent);
+}
+
+.coupon-film {
+    color: var(--nuit);
+    font-size: 19px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.coupon-seat-label {
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.coupon-seats {
+    font-size: 20px;
+    overflow-wrap: anywhere;
+}
+
+.coupon-reference {
+    padding-top: 12px;
+    border-top: 1px dashed #c3cad6;
+    font-size: 12px;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.ticket-tear-handle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 48px;
+    margin-top: 14px;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--accent);
+    color: #fff;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 850;
+    letter-spacing: .5px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.ticket-tear-handle:active {
+    cursor: grabbing;
+}
+
+.ticket-tear-handle:focus-visible {
+    outline: 3px solid var(--nuit);
+    outline-offset: 3px;
+}
+
+.ticket-tear-handle > span:first-child {
+    font-size: 20px;
+    line-height: 1;
+}
+
+.ticket-download-status {
+    max-width: 560px;
+    margin: 18px auto;
+    padding: 14px 18px;
+    border-radius: 10px;
+    background: #e5f7ed;
+    color: #17633a;
+    font-weight: 750;
+    text-align: center;
+}
+
+.ticket-download-status[hidden] {
+    display: none;
+}
+
+.ticket-download-status.ticket-download-error {
+    background: #fff0ee;
+    color: #9a3028;
+}
+
+.cinema-ticket[data-dragging] .ticket-main,
+.cinema-ticket[data-dragging] .ticket-coupon {
+    transition: none;
+}
+
+.cinema-ticket[data-torn] .ticket-main,
+.cinema-ticket[data-torn] .ticket-coupon {
+    transition: transform .45s cubic-bezier(.2, .8, .2, 1), box-shadow .45s ease, opacity .45s ease;
+}
+
+.cinema-ticket[data-torn] .ticket-main {
+    box-shadow: -16px 14px 25px #17203320;
+}
+
+.cinema-ticket[data-torn] .ticket-coupon {
+    box-shadow: 16px 14px 25px #17203320;
+}
+
+.cinema-ticket[data-torn] .ticket-perforation-line {
+    border-color: var(--accent);
+}
+
+.ticket-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 20px 0;
+}
+
+.ticket-actions .bouton {
+    margin: 0;
+}
+
+@keyframes ticket-arrive {
+    from {
+        opacity: 0;
+        transform: translateY(22px) scale(.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@media (max-width: 650px) {
+    .cinema-ticket {
+        grid-template-columns: minmax(0, 1fr) 16px minmax(132px, .48fr);
+        border-radius: 14px;
+    }
+
+    .ticket-main {
+        padding: 22px 14px;
+    }
+
+    .ticket-coupon {
+        padding: 22px 12px;
+        font-size: 13px;
+    }
+
+    .ticket-brand {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 4px;
+        padding-bottom: 16px;
+    }
+
+    .ticket-detail-grid {
+        grid-template-columns: 1fr;
+        gap: 11px;
+    }
+
+    .ticket-seat-row {
+        font-size: 13px;
+    }
+
+    .ticket-tear-handle {
+        flex-direction: column;
+        gap: 2px;
+        padding: 8px 5px;
+        font-size: 9px;
+        text-align: center;
+    }
+
+    .coupon-film {
+        font-size: 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cinema-ticket {
+        animation: none;
+    }
+}
+
+@media print {
+    .ticket-introduction,
+    .ticket-actions,
+    .ticket-download-status,
+    .ticket-tear-handle,
+    .barre,
+    .pied-page {
+        display: none !important;
+    }
+
+    .cinema-ticket {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        overflow: visible;
+        border: 1px solid #777;
+        border-radius: 0;
         box-shadow: none;
+        animation: none;
+    }
+
+    .ticket-main {
+        padding: 14px;
+        transform: none;
+    }
+
+    .ticket-coupon {
+        padding: 14px;
+        border-top: 1px dashed #777;
+        background: #fff;
+        transform: none;
+    }
+
+    .ticket-perforation,
+    .ticket-notch {
+        display: none;
     }
 }

@@ -53,11 +53,11 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Category` et `Product` ajoutées au schéma | [ ] | … | … |
-| Liste des produits avec leur catégorie | [ ] | … | … |
-| Détail d'un produit | [ ] | … | … |
-| Création et modification d'un produit (prix, stock, catégorie) | [ ] | … | … |
-| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [ ] | … | … |
+| Tables `Category` et `Product` ajoutées au schéma | [ ] | 8déc | … |
+| Liste des produits avec leur catégorie | [ ] | 8déc | … |
+| Détail d'un produit | [ ] | 8déc | … |
+| Création et modification d'un produit (prix, stock, catégorie) | [ ] | 8déc | … |
+| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [ ] | 8déc | … |
 
 **Choix de modélisation justifiés (clés étrangères, contraintes sur le prix et le stock) :**
 
@@ -69,14 +69,14 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Order` et `OrderLine` ajoutées au schéma | [ ] | … | … |
-| Création d'une commande avec plusieurs lignes | [ ] | … | … |
-| Prix unitaire copié dans la ligne (`unit_price`) | [ ] | … | … |
-| Total de la commande recalculé à chaque modification des lignes | [ ] | … | … |
-| Statuts (draft, validated, delivered, cancelled) et changements de statut | [ ] | … | … |
-| Liste et détail d'une commande avec le client et les lignes | [ ] | … | … |
-| Un utilisateur ne modifie que ses propres commandes | [ ] | … | … |
-| Annulation d'une commande par le gestionnaire | [ ] | … | … |
+| Tables `Order` et `OrderLine` ajoutées au schéma | [ ] | 8déc | … |
+| Création d'une commande avec plusieurs lignes | [ ] | 8déc | … |
+| Prix unitaire copié dans la ligne (`unit_price`) | [ ] | 8déc | … |
+| Total de la commande recalculé à chaque modification des lignes | [ ] | 8déc | … |
+| Statuts (draft, validated, delivered, cancelled) et changements de statut | [ ] | 8déc | … |
+| Liste et détail d'une commande avec le client et les lignes | [ ] | 8déc | … |
+| Un utilisateur ne modifie que ses propres commandes | [ ] | 8déc | … |
+| Annulation d'une commande par le gestionnaire | [ ] | 8déc | … |
 
 **Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
 
@@ -92,11 +92,11 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tri par colonne sur l'ensemble des données (côté serveur) | [ ] | … | … |
-| Recherche textuelle avec délai de déclenchement | [ ] | … | … |
-| Filtres (statut, date, catégorie) | [ ] | … | … |
-| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [ ] | … | … |
-| Message clair quand aucun résultat ne correspond | [ ] | … | … |
+| Tri par colonne sur l'ensemble des données (côté serveur) | [x] | 8déc | … |
+| Recherche textuelle avec délai de déclenchement | [x] | 8déc | … |
+| Filtres (statut, date, catégorie) | [x] | 8déc | … |
+| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [x] | 8déc | … |
+| Message clair quand aucun résultat ne correspond | [] | 8déc | … |
 
 **Explication en 3 lignes : chemin d'un filtre depuis la page jusqu'à la requête SQL :**
 

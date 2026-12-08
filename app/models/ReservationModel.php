@@ -275,122 +275,121 @@ SQL);
         }
     }
 
-    /**
-     * @return array<string, mixed>|false
-     */
     public function trouverConfirmation(int $idReservation, int $idUtilisateur): array|false
-    {
-        $stmtReservation = $this->db->prepare(<<<'SQL'
-SELECT r.id_reservation,
-       r.reference,
-       r.date_reservation,
-       ss.nom_statut
-FROM reservation r
-LEFT JOIN historique_statut_reservation h
-    ON h.id_reservation = r.id_reservation
-   AND h.id_historique = (
-       SELECT h2.id_historique
-       FROM historique_statut_reservation h2
-       WHERE h2.id_reservation = r.id_reservation
-       ORDER BY h2.date_modification DESC, h2.id_historique DESC
-       LIMIT 1
-   )
-LEFT JOIN statut_reservation ss ON ss.id_statut = h.id_statut
-WHERE r.id_reservation = :id_reservation
-  AND r.id_utilisateur = :id_utilisateur
-SQL);
-        $stmtReservation->execute([
-            'id_reservation' => $idReservation,
-            'id_utilisateur' => $idUtilisateur,
-        ]);
-        $reservation = $stmtReservation->fetch(PDO::FETCH_ASSOC);
-        if (!$reservation) {
-            return false;
-        }
+            {
+                $stmtReservation = $this->db->prepare(<<<'SQL'
+        SELECT r.id_reservation,
+            r.reference,
+            r.date_reservation,
+            ss.nom_statut,
+            u.username AS client_username,
+            u.email AS client_email
+        FROM reservation r
+        JOIN utilisateur u ON u.id_utilisateur = r.id_utilisateur
+        LEFT JOIN historique_statut_reservation h
+            ON h.id_reservation = r.id_reservation
+        AND h.id_historique = (
+            SELECT h2.id_historique
+            FROM historique_statut_reservation h2
+            WHERE h2.id_reservation = r.id_reservation
+            ORDER BY h2.date_modification DESC, h2.id_historique DESC
+            LIMIT 1
+        )
+        LEFT JOIN statut_reservation ss ON ss.id_statut = h.id_statut
+        WHERE r.id_reservation = :id_reservation
+        AND r.id_utilisateur = :id_utilisateur
+        SQL);
+                $stmtReservation->execute([
+                    'id_reservation' => $idReservation,
+                    'id_utilisateur' => $idUtilisateur,
+                ]);
+                $reservation = $stmtReservation->fetch(PDO::FETCH_ASSOC);
+                if (!$reservation) {
+                    return false;
+                }
 
-        $stmtBillets = $this->db->prepare(<<<'SQL'
-SELECT b.code_billet,
-       b.id_seance,
-       s.numero_rangee,
-       s.numero_siege,
-       c.nom_categorie,
-       c.age_min,
-       c.age_max,
-       t.prix
-FROM billet b
-JOIN siege s ON s.id_siege = b.id_siege
-JOIN tarif t ON t.id_tarif = b.id_tarif
-JOIN categorie_age c ON c.id_categorie = t.id_categorie
-WHERE b.id_reservation = :id_reservation
-ORDER BY s.numero_rangee, s.numero_siege
-SQL);
-        $stmtBillets->execute(['id_reservation' => $idReservation]);
-        $billets = $stmtBillets->fetchAll(PDO::FETCH_ASSOC);
-        $total = array_sum(array_map(static fn (array $billet): float => (float) $billet['prix'], $billets));
+                $stmtBillets = $this->db->prepare(<<<'SQL'
+        SELECT b.code_billet,
+            b.id_seance,
+            s.numero_rangee,
+            s.numero_siege,
+            c.nom_categorie,
+            c.age_min,
+            c.age_max,
+            t.prix
+        FROM billet b
+        JOIN siege s ON s.id_siege = b.id_siege
+        JOIN tarif t ON t.id_tarif = b.id_tarif
+        JOIN categorie_age c ON c.id_categorie = t.id_categorie
+        WHERE b.id_reservation = :id_reservation
+        ORDER BY s.numero_rangee, s.numero_siege
+        SQL);
+                $stmtBillets->execute(['id_reservation' => $idReservation]);
+                $billets = $stmtBillets->fetchAll(PDO::FETCH_ASSOC);
+                $total = array_sum(array_map(static fn (array $billet): float => (float) $billet['prix'], $billets));
 
-        $stmtSeance = $this->db->prepare(<<<'SQL'
-SELECT f.titre, s.date_heure_debut, sa.nom_salle
-FROM billet b
-JOIN seance s ON s.id_seance = b.id_seance
-JOIN film f ON f.id_film = s.id_film
-JOIN salle sa ON sa.id_salle = s.id_salle
-WHERE b.id_reservation = :id_reservation
-ORDER BY b.id_billet
-LIMIT 1
-SQL);
-        $stmtSeance->execute(['id_reservation' => $idReservation]);
+                $stmtSeance = $this->db->prepare(<<<'SQL'
+        SELECT f.titre, s.date_heure_debut, sa.nom_salle
+        FROM billet b
+        JOIN seance s ON s.id_seance = b.id_seance
+        JOIN film f ON f.id_film = s.id_film
+        JOIN salle sa ON sa.id_salle = s.id_salle
+        WHERE b.id_reservation = :id_reservation
+        ORDER BY b.id_billet
+        LIMIT 1
+        SQL);
+                $stmtSeance->execute(['id_reservation' => $idReservation]);
 
-        return [
-            'reservation' => $reservation,
-            'seance' => $stmtSeance->fetch(PDO::FETCH_ASSOC),
-            'billets' => $billets,
-            'total' => $total,
-        ];
+                return [
+                    'reservation' => $reservation,
+                    'seance' => $stmtSeance->fetch(PDO::FETCH_ASSOC),
+                    'billets' => $billets,
+                    'total' => $total,
+                ];
     }
 
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function listerHistorique(int $idUtilisateur): array
-    {
-        $stmt = $this->db->prepare(<<<'SQL'
-SELECT r.id_reservation,
-       r.reference,
-       r.date_reservation,
-       COALESCE(sr.nom_statut, 'EN_ATTENTE') AS nom_statut,
-       f.titre,
-       s.date_heure_debut,
-       sa.nom_salle,
-       COUNT(DISTINCT b.id_billet) AS nombre_billets,
-       COALESCE(SUM(t.prix), 0) AS total
-FROM reservation r
-LEFT JOIN historique_statut_reservation h
-    ON h.id_reservation = r.id_reservation
-   AND h.id_historique = (
-       SELECT h2.id_historique
-       FROM historique_statut_reservation h2
-       WHERE h2.id_reservation = r.id_reservation
-       ORDER BY h2.date_modification DESC, h2.id_historique DESC
-       LIMIT 1
-   )
-LEFT JOIN statut_reservation sr ON sr.id_statut = h.id_statut
-LEFT JOIN billet b ON b.id_reservation = r.id_reservation
-LEFT JOIN tarif t ON t.id_tarif = b.id_tarif
-LEFT JOIN seance s ON s.id_seance = b.id_seance
-LEFT JOIN film f ON f.id_film = s.id_film
-LEFT JOIN salle sa ON sa.id_salle = s.id_salle
-WHERE r.id_utilisateur = :id_utilisateur
-GROUP BY r.id_reservation,
-         r.reference,
-         r.date_reservation,
-         sr.nom_statut,
-         f.titre,
-         s.date_heure_debut,
-         sa.nom_salle
-ORDER BY r.date_reservation DESC, r.id_reservation DESC
-SQL);
-        $stmt->execute(['id_utilisateur' => $idUtilisateur]);
+    public function listerHistorique(int $idUtilisateur): array {
+                $stmt = $this->db->prepare(<<<'SQL'
+        SELECT r.id_reservation,
+            r.reference,
+            r.date_reservation,
+            COALESCE(sr.nom_statut, 'EN_ATTENTE') AS nom_statut,
+            f.titre,
+            s.date_heure_debut,
+            sa.nom_salle,
+            COUNT(DISTINCT b.id_billet) AS nombre_billets,
+            COALESCE(SUM(t.prix), 0) AS total
+        FROM reservation r
+        LEFT JOIN historique_statut_reservation h
+            ON h.id_reservation = r.id_reservation
+        AND h.id_historique = (
+            SELECT h2.id_historique
+            FROM historique_statut_reservation h2
+            WHERE h2.id_reservation = r.id_reservation
+            ORDER BY h2.date_modification DESC, h2.id_historique DESC
+            LIMIT 1
+        )
+        LEFT JOIN statut_reservation sr ON sr.id_statut = h.id_statut
+        LEFT JOIN billet b ON b.id_reservation = r.id_reservation
+        LEFT JOIN tarif t ON t.id_tarif = b.id_tarif
+        LEFT JOIN seance s ON s.id_seance = b.id_seance
+        LEFT JOIN film f ON f.id_film = s.id_film
+        LEFT JOIN salle sa ON sa.id_salle = s.id_salle
+        WHERE r.id_utilisateur = :id_utilisateur
+        GROUP BY r.id_reservation,
+                r.reference,
+                r.date_reservation,
+                sr.nom_statut,
+                f.titre,
+                s.date_heure_debut,
+                sa.nom_salle
+        ORDER BY r.date_reservation DESC, r.id_reservation DESC
+        SQL);
+                $stmt->execute(['id_utilisateur' => $idUtilisateur]);
 
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+                return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 }
