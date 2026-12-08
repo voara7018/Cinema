@@ -89,18 +89,7 @@ $ticketUrl = '/reservations/' . (int) $reservation['id_reservation'] . '/ticket'
             <strong class="coupon-seats"><?= e(implode(' · ', $places)) ?></strong>
             <span class="coupon-reference"><?= e($reservation['reference']) ?></span>
 
-            <button
-                class="ticket-tear-handle"
-                type="button"
-                data-tear-handle
-                role="slider"
-                aria-orientation="horizontal"
-                aria-label="Tirer le coupon vers la droite pour déchirer le ticket et télécharger le PDF"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                aria-valuenow="0"
-                aria-valuetext="Ticket intact"
-            >
+            <button class="ticket-tear-handle" type="button" data-tear-handle role="slider" aria-orientation="horizontal" aria-label="Tirer le coupon vers la droite pour déchirer le ticket et télécharger le PDF" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Ticket intact">
                 <span aria-hidden="true">⟶</span>
                 <span class="tear-handle-text">TIRE POUR DÉCHIRER</span>
             </button>
@@ -108,11 +97,6 @@ $ticketUrl = '/reservations/' . (int) $reservation['id_reservation'] . '/ticket'
     </article>
 
     <div class="ticket-download-status" data-ticket-status role="status" aria-live="polite" hidden></div>
-    <div class="ticket-actions">
-        <a href="<?= e($ticketUrl) ?>" download data-ticket-download></a>
-        <a class="retour" href="/reservations">Historique des réservations</a>
-        <a class="retour" href="/">Retour aux séances</a>
-    </div>
 </section>
 <script src="/assets/js/ticket.js" nonce="<?= e($cspNonce ?? '') ?>" defer></script>
 <?php require __DIR__ . '/../layouts/footer.php'; ?>

@@ -49,19 +49,7 @@ foreach ($categories as $categorie) {
                     <label class="age-tariff">
                         <span class="age-tariff-title"><?= e(ucfirst(strtolower($categorie['nom_categorie']))) ?> <small>(<?= e($limiteAge) ?>)</small></span>
                         <strong><?= e(number_format((float) $categorie['prix'], 0, ',', ' ')) ?> MAD / billet</strong>
-                        <input
-                            type="number"
-                            name="quantites[<?= $idCategorie ?>]"
-                            min="0"
-                            max="<?= $capacite ?>"
-                            step="1"
-                            value="<?= e((string) $quantiteCategorie) ?>"
-                            data-ticket-quantity
-                            data-category-id="<?= $idCategorie ?>"
-                            data-category-name="<?= e(ucfirst(strtolower($categorie['nom_categorie']))) ?>"
-                            data-price="<?= e((string) $categorie['prix']) ?>"
-                            aria-label="Nombre de billets <?= e(strtolower($categorie['nom_categorie'])) ?>"
-                        >
+                        <input type="number" name="quantites[<?= $idCategorie ?>]" min="0" max="<?= $capacite ?>" step="1" value="<?= e((string) $quantiteCategorie) ?>" data-ticket-quantity data-category-id="<?= $idCategorie ?>" data-category-name="<?= e(ucfirst(strtolower($categorie['nom_categorie']))) ?>" data-price="<?= e((string) $categorie['prix']) ?>" aria-label="Nombre de billets <?= e(strtolower($categorie['nom_categorie'])) ?>">
                     </label>
                 <?php endforeach; ?>
             </div>

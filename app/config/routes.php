@@ -6,6 +6,8 @@ use app\controllers\admin\AuthController as AdminAuthController;
 use app\controllers\admin\ClientController as AdminClientController;
 use app\controllers\admin\DashboardController;
 use app\controllers\admin\FilmController as AdminFilmController;
+use app\controllers\admin\ReservationController as AdminReservationController;
+use app\controllers\admin\SeanceController as AdminSeanceController;
 use app\middlewares\AdminMiddleware;
 use app\middlewares\SecurityHeadersMiddleware;
 use app\middlewares\VisiteurMiddleware;
@@ -23,6 +25,9 @@ $router->group('', function (Router $router) {
         Flight::route('GET /connexion', [AuthController::class, 'connexionForm']);
         Flight::route('POST /connexion', [AuthController::class, 'connexion']);
         Flight::route('POST /deconnexion', [AuthController::class, 'deconnexion']);
+        Flight::route('GET /films/@id:[0-9]+', function (int $id) {
+            (new SeanceController(Flight::app()))->detailFilm($id);
+        });
 
         Flight::route('GET /seances/@id:[0-9]+/reserver', function (int $id) {
             (new ReservationController(Flight::app()))->formulaire($id);
@@ -60,6 +65,11 @@ $router->group('', function (Router $router) {
         Flight::route('GET /films/@id:[0-9]+/modifier', [AdminFilmController::class, 'modifierForm']);
         Flight::route('POST /films/@id:[0-9]+/modifier', [AdminFilmController::class, 'modifier']);
         Flight::route('POST /films/@id:[0-9]+/supprimer', [AdminFilmController::class, 'supprimer']);
+        Flight::route('GET /seances', [AdminSeanceController::class, 'index']);
+        Flight::route('POST /seances', [AdminSeanceController::class, 'ajouter']);
+        Flight::route('GET /reservations', [AdminReservationController::class, 'index']);
+        Flight::route('GET /reservations/@id:[0-9]+', [AdminReservationController::class, 'detail']);
+        Flight::route('POST /reservations/@id:[0-9]+/annuler', [AdminReservationController::class, 'annuler']);
         Flight::route('POST /deconnexion', [AdminAuthController::class, 'deconnexion']);
     }, [AdminMiddleware::class]);
 }, [SecurityHeadersMiddleware::class]);

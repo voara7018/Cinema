@@ -21,12 +21,22 @@ CREATE TABLE film (
     titre VARCHAR(200) NOT NULL,
     description TEXT,
     realisateur VARCHAR(150),
-    genre VARCHAR(100),
     duree INT NOT NULL CHECK (duree > 0),
     date_sortie DATE,
     affiche VARCHAR(255),
     date_ajout TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     date_expiration DATE
+);
+
+CREATE TABLE genre (
+    id_genre INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom_genre VARCHAR(100) NOT NULL UNIQUE
+);
+
+CREATE TABLE film_genre (
+    id_film INT NOT NULL REFERENCES film(id_film),
+    id_genre INT NOT NULL REFERENCES genre(id_genre),
+    PRIMARY KEY (id_film, id_genre)
 );
 
 CREATE TABLE salle (
@@ -113,6 +123,7 @@ CREATE TABLE billet (
         REFERENCES siege(id_siege),
     id_tarif INT NOT NULL
         REFERENCES tarif(id_tarif),
+    prix_unitaire NUMERIC(10,2) NOT NULL CHECK (prix_unitaire > 0),
     code_billet VARCHAR(100) NOT NULL UNIQUE,
     date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(id_seance, id_siege)
