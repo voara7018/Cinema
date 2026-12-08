@@ -12,6 +12,8 @@
     <nav aria-label="Navigation d’administration">
         <?php if (!empty($_SESSION['user']) && (int) ($_SESSION['user']['role'] ?? 0) === 2): ?>
             <a href="/admin/">Tableau de bord</a>
+            <a href="/admin/seances">Séances</a>
+            <a href="/admin/reservations">Réservations</a>
             <a href="/admin/clients">Clients</a>
             <a href="/admin/films">Films</a>
             <span><?= e($_SESSION['user']['username'] ?? '') ?></span>

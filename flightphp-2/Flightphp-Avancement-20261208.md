@@ -36,9 +36,9 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Produits et catégories | Terminé | 8 déc-10h |
-| 2 | Commandes et lignes de commande | Terminé | 8 déc-10h |
-| 3 | Tri, recherche et filtres |Terminé | 11h30 |
+| 1 | Produits et catégories | En cours | 8 déc-10h |
+| 2 | Commandes et lignes de commande | En cours | 8 déc-10h |
+| 3 | Tri, recherche et filtres | En cours | 11h30 |
 | 4 | Formulaires complets | À faire | … |
 | 5 | Suppression logique et suppression définitive | À faire | … |
 | 6 | Tableau de bord | À faire | … |
@@ -53,15 +53,15 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Category` et `Product` ajoutées au schéma | [ ] | 8déc | … |
-| Liste des produits avec leur catégorie | [ ] | 8déc | … |
-| Détail d'un produit | [ ] | 8déc | … |
-| Création et modification d'un produit (prix, stock, catégorie) | [ ] | 8déc | … |
-| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [ ] | 8déc | … |
+| Tables `Category` et `Product` ajoutées au schéma | [x] | 8déc | … |
+| Liste des produits avec leur catégorie | [x] | 8déc | … |
+| Détail d'un produit | [x] | 8déc | … |
+| Création et modification d'un produit (prix, stock, catégorie) | [x] | 8déc | … |
+| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [x] | 8déc | … |
 
 **Choix de modélisation justifiés (clés étrangères, contraintes sur le prix et le stock) :**
 
-…
+Pour le cinéma, `film` correspond au produit et `genre` à la catégorie ; `film_genre` relie les deux. Les tarifs des billets sont rattachés aux catégories d’âge avec une contrainte `prix > 0`, et la disponibilité est calculée à partir des sièges d’une séance (sièges uniques par salle). Le prix et le stock ne sont donc pas des champs modifiables sur un film ; la ligne correspondante reste non cochée.
 
 ---
 
@@ -69,22 +69,22 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Order` et `OrderLine` ajoutées au schéma | [ ] | 8déc | … |
-| Création d'une commande avec plusieurs lignes | [ ] | 8déc | … |
-| Prix unitaire copié dans la ligne (`unit_price`) | [ ] | 8déc | … |
-| Total de la commande recalculé à chaque modification des lignes | [ ] | 8déc | … |
+| Tables `Order` et `OrderLine` ajoutées au schéma | [x] | 8déc | … |
+| Création d'une commande avec plusieurs lignes | [x] | 8déc | … |
+| Prix unitaire copié dans la ligne (`unit_price`) | [x] | 8déc | … |
+| Total de la commande recalculé à chaque modification des lignes | [x] | 8déc | … |
 | Statuts (draft, validated, delivered, cancelled) et changements de statut | [ ] | 8déc | … |
-| Liste et détail d'une commande avec le client et les lignes | [ ] | 8déc | … |
-| Un utilisateur ne modifie que ses propres commandes | [ ] | 8déc | … |
-| Annulation d'une commande par le gestionnaire | [ ] | 8déc | … |
+| Liste et détail d'une commande avec le client et les lignes | [x] | 8déc | … |
+| Un utilisateur ne modifie que ses propres commandes | [x] | 8déc | … |
+| Annulation d'une commande par le gestionnaire | [x] | 8déc | … |
 
 **Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
 
-…
+Une réservation correspond à une commande et chaque billet à une ligne. Le total est recalculé en additionnant les prix unitaires enregistrés sur les billets. Le prix est copié au moment de la réservation afin qu'une modification ultérieure du tarif ne change pas les anciens tickets.
 
 **Test réalisé pour vérifier la règle des droits (exemple : un utilisateur ouvre la commande d'un autre) et résultat :**
 
-…
+Le code vérifie que le détail et le ticket appartiennent à l'identifiant du client connecté. Aucun test runtime avec deux comptes n’a été exécuté ; la vérification croisée reste à faire.
 
 ---
 
@@ -96,13 +96,13 @@
 | Recherche textuelle avec délai de déclenchement | [x] | 8déc | … |
 | Filtres (statut, date, catégorie) | [x] | 8déc | … |
 | Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [x] | 8déc | … |
-| Message clair quand aucun résultat ne correspond | [] | 8déc | … |
+| Message clair quand aucun résultat ne correspond | [x] | 8déc | … |
 
 **Explication en 3 lignes : chemin d'un filtre depuis la page jusqu'à la requête SQL :**
 
-…
+Le formulaire admin envoie recherche, statut, dates et catégorie dans l’URL par GET. Le contrôleur valide les paramètres, puis les passe au modèle. Le modèle construit les conditions SQL préparées et applique le tri côté serveur.
 
-**Test avec un grand nombre de lignes (nombre utilisé, temps constaté) :** …
+**Test avec un grand nombre de lignes (nombre utilisé, temps constaté) :** Non exécuté, aucun volume ni temps de réponse mesuré.
 
 ---
 
@@ -262,4 +262,4 @@ Une ligne par séance de travail.
 
 **Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** …
 
-**Points à reprendre avec l'enseignant :** …
+**Points à reprendre avec l'enseignant :** 

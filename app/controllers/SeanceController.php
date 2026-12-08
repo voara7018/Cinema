@@ -4,8 +4,10 @@ declare(strict_types=1);
 namespace app\controllers;
 
 use app\models\SeanceModel;
+use app\models\FilmModel;
 use DateTimeImmutable;
 use flight\Engine;
+use Flight;
 
 final class SeanceController
 {
@@ -27,6 +29,23 @@ final class SeanceController
 
         // Regroupement des séances par film
         $films = $this->regrouperParFilm($lignes);
+        $recherche = isset($_GET['q']) && is_string($_GET['q'])
+            ? trim(mb_substr($_GET['q'], 0, 100))
+            : '';
+        $tri = isset($_GET['tri']) && is_string($_GET['tri']) ? $_GET['tri'] : 'titre';
+        if (!in_array($tri, ['titre', 'seance'], true)) {
+            $tri = 'titre';
+        }
+
+        if ($recherche !== '') {
+            $films = array_values(array_filter(
+                $films,
+                static fn (array $film): bool =>
+                    mb_stripos($film['titre'], $recherche) !== false
+                    || mb_stripos((string) ($film['realisateur'] ?? ''), $recherche) !== false
+            ));
+        }
+
         $genres = $this->seanceModel->getGenres();
         $genreSelectionne = isset($_GET['genre']) && is_string($_GET['genre'])
             ? trim($_GET['genre'])
@@ -41,6 +60,16 @@ final class SeanceController
             ));
         }
 
+        usort($films, static function (array $a, array $b) use ($tri): int {
+            if ($tri === 'seance') {
+                $dateA = $a['seances'][0]['date_heure_debut']?->getTimestamp() ?? PHP_INT_MAX;
+                $dateB = $b['seances'][0]['date_heure_debut']?->getTimestamp() ?? PHP_INT_MAX;
+                return $dateA <=> $dateB ?: strcasecmp($a['titre'], $b['titre']);
+            }
+
+            return strcasecmp($a['titre'], $b['titre']);
+        });
+
         $utilisateur = $_SESSION['user'] ?? null;
 
         // Affichage de la page d'accueil
@@ -50,6 +79,28 @@ final class SeanceController
             'titre'       => 'Cinéma en ligne',
             'genres'      => $genres,
             'genreSelectionne' => $genreSelectionne,
+            'recherche' => $recherche,
+            'tri' => $tri,
+            'cspNonce' => $this->app->get('csp_nonce'),
+        ]);
+    }
+
+    public function detailFilm(int $idFilm): void
+    {
+        $filmModel = new FilmModel($this->app->db());
+        $film = $filmModel->trouverParId($idFilm);
+        if (!$film) {
+            Flight::halt(404, 'Film introuvable.');
+            return;
+        }
+
+        $filmsAvecSeances = $this->regrouperParFilm($this->seanceModel->getSeancesAVenir($idFilm));
+        $film['seances'] = $filmsAvecSeances[0]['seances'] ?? [];
+
+        $this->app->render('films/detail', [
+            'titre' => $film['titre'],
+            'film' => $film,
+            'cspNonce' => $this->app->get('csp_nonce'),
         ]);
     }
 

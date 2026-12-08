@@ -100,18 +100,7 @@ $ticketUrl = '/reservations/' . (int) $reservation['id_reservation'] . '/ticket'
             <strong class="coupon-seats"><?= e(implode(' · ', $places)) ?></strong>
             <span class="coupon-reference"><?= e($reservation['reference']) ?></span>
 
-            <button
-                class="ticket-tear-handle"
-                type="button"
-                data-tear-handle
-                role="slider"
-                aria-orientation="horizontal"
-                aria-label="Tirer le coupon vers la droite pour déchirer le ticket et télécharger le PDF"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                aria-valuenow="0"
-                aria-valuetext="Ticket intact"
-            >
+            <button class="ticket-tear-handle" type="button" data-tear-handle role="slider" aria-orientation="horizontal" aria-label="Tirer le coupon vers la droite pour déchirer le ticket et télécharger le PDF" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Ticket intact">
                 <span aria-hidden="true">⟶</span>
                 <span class="tear-handle-text">TIRE POUR DÉCHIRER</span>
             </button>

@@ -27,7 +27,7 @@ $films = $films ?? [];
         </div>
     </div>
 
-    <form class="filtres-films" method="get" action="/" role="search">
+    <form class="filtres-films" method="get" action="/" role="search" data-film-search>
         <label>
             Rechercher un film
             <input type="search" name="q" maxlength="100" value="<?= e($recherche ?? '') ?>" placeholder="Titre du film">
@@ -63,20 +63,20 @@ $films = $films ?? [];
            <div class="col-12 col-sm-6 col-lg-4">
                 <article class="card h-100 shadow-sm">
 
-                    <div class="ratio ratio-2x3 bg-secondary-subtle">
+                    <div class="film-affiche">
 
                         <?php if (!empty($film['affiche'])): ?>
 
                             <img
                                 src="/assets/affiches/<?= $e(basename((string) $film['affiche'])) ?>"
-                                class="object-fit-cover"
+                                class="film-affiche-image"
                                 alt="Affiche de <?= $e($film['titre']) ?>"
                                 loading="lazy"
                             >
 
                         <?php else: ?>
 
-                            <div class="d-flex align-items-center justify-content-center text-muted">
+                            <div class="film-affiche-placeholder">
                                 Pas d'affiche disponible
                             </div>
 
@@ -88,7 +88,9 @@ $films = $films ?? [];
                     <div class="card-body">
 
                         <h2 class="h5 card-title">
-                            <?= $e($film['titre']) ?>
+                            <a href="/films/<?= (int) $film['id_film'] ?>">
+                                <?= $e($film['titre']) ?>
+                            </a>
                         </h2>
 
                         <div class="d-flex gap-2 flex-wrap mb-3">
@@ -125,6 +127,7 @@ $films = $films ?? [];
                             </p>
 
                         <?php endif; ?>
+                        <a class="film-detail-link" href="/films/<?= (int) $film['id_film'] ?>">Voir le film</a>
 
                     </div>
 
@@ -230,4 +233,5 @@ $films = $films ?? [];
 
 </section>
 
+<script nonce="<?= e($cspNonce ?? '') ?>" src="/assets/js/film-search.js" defer></script>
 <?php require __DIR__ . '/layouts/footer.php'; ?>
