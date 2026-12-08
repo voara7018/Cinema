@@ -169,10 +169,11 @@ final class FilmController
         $titre = $lire('titre');
         $description = $lire('description');
         $realisateur = $lire('realisateur');
-        $genre = $lire('genre');
         $dureeTexte = $lire('duree');
         $dateSortie = $lire('date_sortie');
         $dateExpiration = $lire('date_expiration');
+        $genresEntree = $entree['genre_ids'] ?? [];
+        $genreIds = [];
 
         if ($titre === '' || mb_strlen($titre) > 200) {
             $erreurs[] = 'Le titre est obligatoire et ne doit pas dépasser 200 caractères.';
@@ -180,8 +181,26 @@ final class FilmController
         if (mb_strlen($realisateur) > 150) {
             $erreurs[] = 'Le nom du réalisateur ne doit pas dépasser 150 caractères.';
         }
-        if (mb_strlen($genre) > 100) {
-            $erreurs[] = 'Le genre ne doit pas dépasser 100 caractères.';
+
+        if (!is_array($genresEntree)) {
+            $erreurs[] = 'La sélection des genres est invalide.';
+        } else {
+            foreach ($genresEntree as $idGenreBrut) {
+                $idGenre = is_int($idGenreBrut) || is_string($idGenreBrut)
+                    ? filter_var($idGenreBrut, FILTER_VALIDATE_INT)
+                    : false;
+                if ($idGenre === false || $idGenre < 1) {
+                    $erreurs[] = 'La sélection des genres est invalide.';
+                    continue;
+                }
+                $genreIds[] = $idGenre;
+            }
+
+            $genreIds = array_values(array_unique($genreIds));
+            $idsDisponibles = array_column($this->films->listerGenres(), 'id_genre');
+            if (array_diff($genreIds, $idsDisponibles) !== []) {
+                $erreurs[] = 'Un des genres sélectionnés n’existe pas.';
+            }
         }
 
         $duree = filter_var($dureeTexte, FILTER_VALIDATE_INT);
@@ -210,7 +229,7 @@ final class FilmController
             'titre' => $titre,
             'description' => $description !== '' ? $description : null,
             'realisateur' => $realisateur !== '' ? $realisateur : null,
-            'genre' => $genre !== '' ? $genre : null,
+            'genre_ids' => $genreIds,
             'duree' => $duree,
             'date_sortie' => $dateSortie !== '' ? $dateSortie : null,
             'date_expiration' => $dateExpiration !== '' ? $dateExpiration : null,
@@ -299,6 +318,7 @@ final class FilmController
             'film' => $film,
             'erreurs' => $erreurs,
             'idFilm' => $id,
+            'genresDisponibles' => $this->films->listerGenres(),
         ]);
     }
 }

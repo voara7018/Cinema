@@ -38,7 +38,7 @@
 |---|---|---|---|
 | 1 | Produits et catégories | Terminé | 8 déc-10h |
 | 2 | Commandes et lignes de commande | Terminé | 8 déc-10h |
-| 3 | Tri, recherche et filtres | À faire | … |
+| 3 | Tri, recherche et filtres |Terminé | 11h30 |
 | 4 | Formulaires complets | À faire | … |
 | 5 | Suppression logique et suppression définitive | À faire | … |
 | 6 | Tableau de bord | À faire | … |

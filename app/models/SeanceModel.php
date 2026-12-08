@@ -65,7 +65,8 @@ SELECT f.id_film,
        f.titre,
        f.description,
        f.realisateur,
-       f.genre,
+       g.id_genre,
+       g.nom_genre,
        f.duree,
        f.affiche,
        sp.id_seance,
@@ -75,6 +76,8 @@ SELECT f.id_film,
 FROM film f
 INNER JOIN seances_programmees sp ON sp.id_film = f.id_film
 INNER JOIN salle sa ON sa.id_salle = sp.id_salle
+LEFT JOIN film_genre fg ON fg.id_film = f.id_film
+LEFT JOIN genre g ON g.id_genre = fg.id_genre
 LEFT JOIN capacite_salle cs ON cs.id_salle = sp.id_salle
 LEFT JOIN places_occupees po ON po.id_seance = sp.id_seance
 WHERE f.date_expiration IS NULL
@@ -100,5 +103,22 @@ SQL;
         $stmt->execute();
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function getGenres(): array
+    {
+        $stmt = $this->db->query(
+            'SELECT nom_genre
+             FROM genre
+             ORDER BY nom_genre COLLATE NOCASE'
+        );
+
+        return array_map(
+            static fn (array $genre): string => (string) $genre['nom_genre'],
+            $stmt->fetchAll(PDO::FETCH_ASSOC)
+        );
     }
 }
