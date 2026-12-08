@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace app\controllers;
 
 use app\models\ReservationModel;
+use app\utils\TicketPdf;
 use DomainException;
 use flight\Engine;
 use Flight;
@@ -132,6 +133,31 @@ final class ReservationController
             'titre' => 'Confirmation de réservation',
             'confirmation' => $confirmation,
         ]);
+    }
+
+    public function telechargerTicket(int $idReservation): void
+    {
+        if (!$this->verifierClient()) {
+            return;
+        }
+
+        $confirmation = $this->reservations->trouverConfirmation(
+            $idReservation,
+            (int) $_SESSION['user']['id']
+        );
+        if (!$confirmation) {
+            Flight::halt(404, 'Réservation introuvable.');
+            return;
+        }
+
+        $pdf = TicketPdf::generer($confirmation);
+        $response = $this->app->response();
+        $response->status(200);
+        $response->header('Content-Type', 'application/pdf');
+        $response->header('Content-Disposition', 'attachment; filename="ticket-reservation-' . $idReservation . '.pdf"');
+        $response->header('Content-Length', (string) strlen($pdf));
+        $response->header('Cache-Control', 'private, no-store, max-age=0');
+        $response->write($pdf);
     }
 
     public function historique(): void
