@@ -33,6 +33,9 @@ $router->group('', function (Router $router) {
         Flight::route('GET /reservations', function () {
             (new ReservationController(Flight::app()))->historique();
         });
+        Flight::route('POST /reservations/@id:[0-9]+/annuler', function (int $id) {
+            (new ReservationController(Flight::app()))->annuler($id);
+        });
         Flight::route('GET /reservations/@id:[0-9]+/ticket', function (int $id) {
             (new ReservationController(Flight::app()))->telechargerTicket($id);
         });
