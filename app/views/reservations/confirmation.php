@@ -2,6 +2,7 @@
 <?php
 $reservation = $confirmation['reservation'];
 $seance = $confirmation['seance'] ?? [];
+$estAnnulee = ($reservation['nom_statut'] ?? '') === 'ANNULEE';
 $places = array_map(
     static fn (array $billet): string => (string) $billet['numero_rangee'] . (string) $billet['numero_siege'],
     $confirmation['billets']
@@ -10,9 +11,13 @@ $ticketUrl = '/reservations/' . (int) $reservation['id_reservation'] . '/ticket'
 ?>
 <section class="ticket-page" data-ticket data-ticket-pdf-url="<?= e($ticketUrl) ?>">
     <div class="ticket-introduction">
-        <p class="sur-titre">RÉSERVATION CONFIRMÉE</p>
-        <h1>Ton ticket de cinéma</h1>
-        <p>Attrape le coupon et tire-le vers la droite pour le déchirer et télécharger ton ticket PDF.</p>
+        <p class="sur-titre"><?= $estAnnulee ? 'RÉSERVATION ANNULÉE' : 'RÉSERVATION CONFIRMÉE' ?></p>
+        <h1><?= $estAnnulee ? 'Tes billets annulés' : 'Ton ticket de cinéma' ?></h1>
+        <p>
+            <?= $estAnnulee
+                ? 'Les billets sont conservés dans ton historique, mais la réservation est annulée.'
+                : 'Attrape le coupon et tire-le vers la droite pour le déchirer et télécharger ton ticket PDF.' ?>
+        </p>
     </div>
 
     <article class="cinema-ticket" data-cinema-ticket>
@@ -72,6 +77,12 @@ $ticketUrl = '/reservations/' . (int) $reservation['id_reservation'] . '/ticket'
                 <span>TOTAL RÉSERVATION</span>
                 <strong><?= e(number_format((float) $confirmation['total'], 0, ',', ' ')) ?> MAD</strong>
             </footer>
+                    <?php if (!$estAnnulee): ?>
+            <form method="post" action="/reservations/<?= (int) $reservation['id_reservation'] ?>/annuler">
+                <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
+                <button class="bouton danger-bouton" type="submit">Annuler la réservation</button>
+            </form>
+        <?php endif; ?>
         </div>
 
         <div class="ticket-perforation" aria-hidden="true">
@@ -106,13 +117,6 @@ $ticketUrl = '/reservations/' . (int) $reservation['id_reservation'] . '/ticket'
             </button>
         </aside>
     </article>
-
-    <div class="ticket-download-status" data-ticket-status role="status" aria-live="polite" hidden></div>
-    <div class="ticket-actions">
-        <a href="<?= e($ticketUrl) ?>" download data-ticket-download></a>
-        <a class="retour" href="/reservations">Historique des réservations</a>
-        <a class="retour" href="/">Retour aux séances</a>
-    </div>
 </section>
 <script src="/assets/js/ticket.js" nonce="<?= e($cspNonce ?? '') ?>" defer></script>
 <?php require __DIR__ . '/../layouts/footer.php'; ?>
