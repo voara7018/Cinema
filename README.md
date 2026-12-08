@@ -7,6 +7,14 @@ Le projet est réalisé en binôme par `voara7018` et `ManevaEli`.
 
 **Technologies :** PHP 8+, FlightPHP, SQLite avec PDO, Composer, HTML, CSS et JavaScript.
 
+## Accès aux espaces
+
+- **Espace visiteurs et clients :** <http://localhost:8000/>
+- **Espace d’administration :** <http://localhost:8000/admin/>
+- **Connexion administrateur :** <http://localhost:8000/admin/connexion>
+
+Les contrôleurs et les vues d’administration sont rangés séparément dans `app/controllers/admin/` et `app/views/admin/`, avec leurs propres en-têtes et pieds de page dans `app/views/layouts/`. Les pages visiteurs restent dans leurs dossiers dédiés. Les deux espaces partagent les modèles et les services de données, mais ont des routes, contrôleurs et interfaces séparés. L’accès aux routes `/admin/` nécessite une session administrateur.
+
 ## Prérequis
 
 - PHP 8.0 ou +, avec les extensions `PDO`, `pdo_sqlite`, `json` et `mbstring`.
@@ -58,11 +66,14 @@ Le projet n’utilise pas de fichier `.env`. La configuration se trouve dans `ap
 ## Structure du projet
 
 - `app/config/` — configuration, initialisation de Flight et routes.
-- `app/controllers/` — contrôleurs des séances, réservations, films, clients et authentification.
+- `app/controllers/` — contrôleurs des parcours visiteurs et de l’authentification client.
+- `app/controllers/admin/` — contrôleurs dédiés au tableau de bord, aux films, aux clients et à la connexion admin.
 - `app/models/` — accès aux données des films, réservations et utilisateurs avec PDO.
 - `app/middlewares/` — middlewares de sécurité et de contrôle d’accès.
 - `app/utils/` — fonctions utilitaires partagées.
-- `app/views/` — vues PHP et éléments de mise en page.
+- `app/views/` — vues des pages visiteurs et éléments de mise en page client.
+- `app/views/admin/` — vues du tableau de bord et de gestion, séparées des pages visiteurs.
+- `app/views/layouts/` — mises en page distinctes pour le site visiteur et l’administration.
 - `public/` — point d’entrée web et ressources statiques CSS, JavaScript et Bootstrap.
 - `vendor/` — dépendances PHP installées par Composer.
 - `schema.sql` — création des tables SQLite.

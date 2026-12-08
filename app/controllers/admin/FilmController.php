@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace app\controllers;
+namespace app\controllers\admin;
 
 use app\models\FilmModel;
 use DateTimeImmutable;
@@ -28,7 +28,7 @@ final class FilmController
 
     public function index(): void
     {
-        $this->app->render('films/index', [
+        $this->app->render('admin/films/index', [
             'titre' => 'Gestion des films',
             'films' => $this->films->lister(),
         ]);
@@ -43,7 +43,7 @@ final class FilmController
     {
         if (!csrf_verifier()) {
             flash('danger', 'Formulaire expiré. Réessaie.');
-            Flight::redirect('/backoffice/films/ajouter');
+            Flight::redirect('/admin/films/ajouter');
             return;
         }
 
@@ -64,7 +64,7 @@ final class FilmController
         }
 
         flash('success', 'Le film a été ajouté.');
-        Flight::redirect('/backoffice/films');
+        Flight::redirect('/admin/films');
     }
 
     public function modifierForm(int $id): void
@@ -82,7 +82,7 @@ final class FilmController
     {
         if (!csrf_verifier()) {
             flash('danger', 'Formulaire expiré. Réessaie.');
-            Flight::redirect('/backoffice/films');
+            Flight::redirect('/admin/films');
             return;
         }
 
@@ -116,7 +116,7 @@ final class FilmController
         if (!$enregistre) {
             $this->supprimerFichierAffiche($nouvelleAffiche);
             flash('danger', 'Le film n’a pas pu être modifié.');
-            Flight::redirect('/backoffice/films/' . $id . '/modifier');
+            Flight::redirect('/admin/films/' . $id . '/modifier');
             return;
         }
 
@@ -125,14 +125,14 @@ final class FilmController
         }
 
         flash('success', 'Le film a été modifié.');
-        Flight::redirect('/backoffice/films');
+        Flight::redirect('/admin/films');
     }
 
     public function supprimer(int $id): void
     {
         if (!csrf_verifier()) {
             flash('danger', 'Action non autorisée.');
-            Flight::redirect('/backoffice/films');
+            Flight::redirect('/admin/films');
             return;
         }
 
@@ -144,13 +144,13 @@ final class FilmController
 
         if (!$this->films->supprimer($id)) {
             flash('danger', 'Impossible de supprimer un film qui possède déjà des séances.');
-            Flight::redirect('/backoffice/films');
+            Flight::redirect('/admin/films');
             return;
         }
 
         $this->supprimerFichierAffiche($film['affiche']);
         flash('success', 'Le film a été supprimé.');
-        Flight::redirect('/backoffice/films');
+        Flight::redirect('/admin/films');
     }
 
     /**
@@ -277,7 +277,7 @@ final class FilmController
             return null;
         }
 
-        $repertoire = dirname(__DIR__, 2) . '/public/assets/affiches';
+        $repertoire = dirname(__DIR__, 3) . '/public/assets/affiches';
         if (!is_dir($repertoire) && !mkdir($repertoire, 0775, true) && !is_dir($repertoire)) {
             $erreurs[] = 'Le dossier de stockage des affiches n’a pas pu être créé.';
             return null;
@@ -301,7 +301,7 @@ final class FilmController
             return;
         }
 
-        $chemin = dirname(__DIR__, 2) . '/public/assets/affiches/' . $nom;
+        $chemin = dirname(__DIR__, 3) . '/public/assets/affiches/' . $nom;
         if (is_file($chemin) && !unlink($chemin)) {
             error_log('Impossible de supprimer l’affiche téléversée : ' . $nom);
         }
@@ -313,7 +313,7 @@ final class FilmController
      */
     private function afficherFormulaire(string $titre, array $film, array $erreurs = [], ?int $id = null): void
     {
-        $this->app->render('films/formulaire', [
+        $this->app->render('admin/films/formulaire', [
             'titre' => $titre,
             'film' => $film,
             'erreurs' => $erreurs,

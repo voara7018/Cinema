@@ -4,15 +4,15 @@ namespace app\middlewares;
 use flight\Engine;
 use Flight;
 
-class EmployeMiddleware
+class AdminMiddleware
 {
     public function __construct(private Engine $app) {}
 
     public function before(array $params): bool|null
     {
         if (empty($_SESSION['user'])) {
-            flash('danger', 'Connecte-toi pour accéder au backoffice.');
-            Flight::redirect('/gestionnaire/connexion');
+            flash('danger', 'Connecte-toi pour accéder à l’administration.');
+            Flight::redirect('/admin/connexion');
             return false;
         }
         if ((int) $_SESSION['user']['role'] !== 2) {

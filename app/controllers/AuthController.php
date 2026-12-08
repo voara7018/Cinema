@@ -50,22 +50,10 @@ class AuthController
         Flight::render('auth/connexion', ['titre' => 'Connexion visiteur', 'type' => 'visiteur']);
     }
 
-    public static function gestionnaireForm(): void {
-        Flight::render('auth/connexion', ['titre' => 'Connexion gestionnaire', 'type' => 'gestionnaire']);
-    }
-
     public static function connexion(): void {
-        self::traiterConnexion(1);
-    }
-
-    public static function connexionGestionnaire(): void {
-        self::traiterConnexion(2);
-    }
-
-    private static function traiterConnexion(int $roleAttendu): void {
         if (!csrf_verifier()) {
             flash('danger', 'Formulaire expiré. Réessaie.');
-            Flight::redirect($roleAttendu === 2 ? '/gestionnaire/connexion' : '/connexion');
+            Flight::redirect('/connexion');
             return;
         }
 
@@ -73,10 +61,10 @@ class AuthController
         $password = $_POST['mot_de_passe'] ?? '';
         $user = self::modele()->trouverParEmail($email);
 
-        if (!$user || !(int) $user['actif'] || (int) $user['id_role'] !== $roleAttendu
+        if (!$user || !(int) $user['actif'] || (int) $user['id_role'] !== 1
             || !password_verify($password, $user['mot_de_passe'])) {
             flash('danger', 'Identifiants incorrects ou accès non autorisé.');
-            Flight::redirect($roleAttendu === 2 ? '/gestionnaire/connexion' : '/connexion');
+            Flight::redirect('/connexion');
             return;
         }
 
@@ -88,7 +76,7 @@ class AuthController
             'role' => (int) $user['id_role']
         ];
         flash('success', 'Bienvenue ' . $user['username'] . ' !');
-        Flight::redirect($roleAttendu === 2 ? '/backoffice/clients' : '/');
+        Flight::redirect('/');
     }
 
     public static function deconnexion(): void {

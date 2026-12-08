@@ -1,5 +1,5 @@
 <?php
-namespace app\controllers;
+namespace app\controllers\admin;
 
 use app\models\UtilisateurModel;
 use Flight;
@@ -17,7 +17,7 @@ class ClientController
         $total = self::modele()->compterClients($recherche);
         $pages = max(1, (int) ceil($total / $parPage));
         $page = min($page, $pages);
-        Flight::render('clients/index', [
+        Flight::render('admin/clients/index', [
             'titre' => 'Gestion des clients',
             'clients' => self::modele()->listerClients($recherche, $parPage, ($page - 1) * $parPage),
             'recherche' => $recherche,
@@ -28,13 +28,13 @@ class ClientController
     }
 
     public static function ajouterForm(): void {
-        Flight::render('clients/ajouter', ['titre' => 'Ajouter un client']);
+        Flight::render('admin/clients/ajouter', ['titre' => 'Ajouter un client']);
     }
 
     public static function ajouter(): void {
         if (!csrf_verifier()) {
             flash('danger', 'Formulaire expiré. Réessaie.');
-            Flight::redirect('/backoffice/clients/ajouter');
+            Flight::redirect('/admin/clients/ajouter');
             return;
         }
         $username = trim($_POST['username'] ?? '');
@@ -50,12 +50,12 @@ class ClientController
         if (self::modele()->usernameExiste($username)) $erreurs[] = 'Ce nom est déjà utilisé.';
 
         if ($erreurs) {
-            Flight::render('clients/ajouter', ['titre' => 'Ajouter un client', 'erreurs' => $erreurs, 'saisie' => $_POST]);
+            Flight::render('admin/clients/ajouter', ['titre' => 'Ajouter un client', 'erreurs' => $erreurs, 'saisie' => $_POST]);
             return;
         }
         self::modele()->creerClient($username, $email, password_hash($password, PASSWORD_DEFAULT), $telephone ?: null);
         flash('success', 'Le client a été ajouté.');
-        Flight::redirect('/backoffice/clients');
+        Flight::redirect('/admin/clients');
     }
 
     public static function detail(int $id): void {
@@ -64,7 +64,7 @@ class ClientController
             Flight::halt(404, 'Client introuvable.');
             return;
         }
-        Flight::render('clients/detail', ['titre' => 'Détail du client', 'client' => $client]);
+        Flight::render('admin/clients/detail', ['titre' => 'Détail du client', 'client' => $client]);
     }
 
     public static function modifierForm(int $id): void {
@@ -73,13 +73,13 @@ class ClientController
             Flight::halt(404, 'Client introuvable.');
             return;
         }
-        Flight::render('clients/formulaire', ['titre' => 'Modifier un client', 'client' => $client]);
+        Flight::render('admin/clients/formulaire', ['titre' => 'Modifier un client', 'client' => $client]);
     }
 
     public static function modifier(int $id): void {
         if (!csrf_verifier()) {
             flash('danger', 'Formulaire expiré. Réessaie.');
-            Flight::redirect('/backoffice/clients');
+            Flight::redirect('/admin/clients');
             return;
         }
         $client = self::modele()->trouverParId($id);
@@ -99,19 +99,19 @@ class ClientController
         if (self::modele()->usernameExiste($username, $id)) $erreurs[] = 'Ce nom est déjà utilisé.';
 
         if ($erreurs) {
-            Flight::render('clients/formulaire', ['titre' => 'Modifier un client', 'client' => array_merge($client, $_POST), 'erreurs' => $erreurs]);
+            Flight::render('admin/clients/formulaire', ['titre' => 'Modifier un client', 'client' => array_merge($client, $_POST), 'erreurs' => $erreurs]);
             return;
         }
 
         self::modele()->modifierClient($id, $username, $email, $telephone ?: null);
         flash('success', 'Les informations du client ont été modifiées.');
-        Flight::redirect('/backoffice/clients/' . $id);
+        Flight::redirect('/admin/clients/' . $id);
     }
 
     public static function statut(int $id): void {
         if (!csrf_verifier()) {
             flash('danger', 'Action non autorisée.');
-            Flight::redirect('/backoffice/clients');
+            Flight::redirect('/admin/clients');
             return;
         }
         $client = self::modele()->trouverParId($id);
@@ -122,6 +122,6 @@ class ClientController
         $nouvelEtat = (int) $client['actif'] === 1 ? 0 : 1;
         self::modele()->changerActif($id, $nouvelEtat);
         flash('success', $nouvelEtat ? 'Compte client réactivé.' : 'Compte client désactivé.');
-        Flight::redirect('/backoffice/clients/' . $id);
+        Flight::redirect('/admin/clients/' . $id);
     }
 }
