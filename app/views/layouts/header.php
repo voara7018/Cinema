@@ -3,12 +3,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= e($titre ?? 'Cinéma') ?> - Cinéma</title>
+    <title><?= e($titre ?? 'Cinéma') ?> - Cinéplex</title>
     <link rel="stylesheet" href="/assets/css/style.css">
 </head>
 <body>
 <header class="barre">
-    <a class="logo" href="/">CINÉMA</a>
+    <a class="logo" href="/">CINÉPLEX</a>
     <nav>
         <a href="/">Accueil</a>
         <?php if (!empty($_SESSION['user'])): ?>
