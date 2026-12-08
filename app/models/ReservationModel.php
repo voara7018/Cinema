@@ -9,7 +9,7 @@ use Throwable;
 
 final class ReservationModel
 {
-    private bool $supportsPriceSnapshots;
+    private const HISTORIQUE_PAR_PAGE = 3;
 
     public function __construct(private PDO $db)
     {
@@ -292,6 +292,70 @@ SQL;
         }
     }
 
+    public function annulerReservation(int $idReservation, int $idUtilisateur): bool
+    {
+        if (!$this->db->beginTransaction()) {
+            throw new DomainException('Impossible de démarrer l’annulation. Réessaie.');
+        }
+
+        try {
+            $stmtReservation = $this->db->prepare(<<<'SQL'
+SELECT COALESCE((
+    SELECT sr.nom_statut
+    FROM historique_statut_reservation h
+    JOIN statut_reservation sr ON sr.id_statut = h.id_statut
+    WHERE h.id_reservation = r.id_reservation
+    ORDER BY h.date_modification DESC, h.id_historique DESC
+    LIMIT 1
+), 'EN_ATTENTE') AS nom_statut
+FROM reservation r
+WHERE r.id_reservation = :id_reservation
+  AND r.id_utilisateur = :id_utilisateur
+SQL);
+            $stmtReservation->execute([
+                'id_reservation' => $idReservation,
+                'id_utilisateur' => $idUtilisateur,
+            ]);
+            $reservation = $stmtReservation->fetch(PDO::FETCH_ASSOC);
+
+            if (!$reservation) {
+                throw new DomainException('Réservation introuvable.');
+            }
+
+            if ($reservation['nom_statut'] === 'ANNULEE') {
+                $this->db->commit();
+                return false;
+            }
+
+            $stmtStatut = $this->db->prepare(
+                "SELECT id_statut FROM statut_reservation WHERE nom_statut = 'ANNULEE'"
+            );
+            $stmtStatut->execute();
+            $idStatut = $stmtStatut->fetchColumn();
+            if ($idStatut === false) {
+                throw new DomainException('Le statut d’annulation n’est pas configuré.');
+            }
+
+            $stmtHistorique = $this->db->prepare(
+                'INSERT INTO historique_statut_reservation (id_reservation, id_statut, modifie_par) '
+                . 'VALUES (:id_reservation, :id_statut, :modifie_par)'
+            );
+            $stmtHistorique->execute([
+                'id_reservation' => $idReservation,
+                'id_statut' => (int) $idStatut,
+                'modifie_par' => $idUtilisateur,
+            ]);
+
+            $this->db->commit();
+            return true;
+        } catch (Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
     public function trouverConfirmation(int $idReservation, int $idUtilisateur): array|false
             {
                 $stmtReservation = $this->db->prepare(<<<'SQL'
@@ -368,12 +432,26 @@ SQL;
                 ];
     }
 
+    /**
+     * @return array{
+     *     reservations: array<int, array<string, mixed>>,
+     *     page: int,
+     *     totalPages: int,
+     *     total: int
+     * }
+     */
+    public function listerHistorique(int $idUtilisateur, int $page = 1): array
+    {
+        $stmtTotal = $this->db->prepare(
+            'SELECT COUNT(*) FROM reservation WHERE id_utilisateur = :id_utilisateur'
+        );
+        $stmtTotal->execute(['id_utilisateur' => $idUtilisateur]);
+        $total = (int) $stmtTotal->fetchColumn();
+        $totalPages = (int) ceil($total / self::HISTORIQUE_PAR_PAGE);
+        $page = max(1, min($page, max(1, $totalPages)));
+        $offset = ($page - 1) * self::HISTORIQUE_PAR_PAGE;
 
-    public function listerHistorique(int $idUtilisateur): array {
-                $prixBillet = $this->supportsPriceSnapshots
-                    ? 'COALESCE(b.prix_unitaire, t.prix)'
-                    : 't.prix';
-                $stmt = $this->db->prepare(<<<SQL
+        $stmt = $this->db->prepare(<<<'SQL'
         SELECT r.id_reservation,
             r.reference,
             r.date_reservation,
@@ -407,11 +485,22 @@ SQL;
                 f.titre,
                 s.date_heure_debut,
                 sa.nom_salle
-        ORDER BY r.date_reservation DESC, r.id_reservation DESC
+        ORDER BY CASE WHEN COALESCE(sr.nom_statut, 'EN_ATTENTE') = 'EN_ATTENTE' THEN 0 ELSE 1 END,
+                 r.date_reservation DESC,
+                 r.id_reservation DESC
+        LIMIT :limite OFFSET :offset
         SQL);
-                $stmt->execute(['id_utilisateur' => $idUtilisateur]);
+        $stmt->bindValue(':id_utilisateur', $idUtilisateur, PDO::PARAM_INT);
+        $stmt->bindValue(':limite', self::HISTORIQUE_PAR_PAGE, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
 
-                return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return [
+            'reservations' => $stmt->fetchAll(PDO::FETCH_ASSOC),
+            'page' => $page,
+            'totalPages' => $totalPages,
+            'total' => $total,
+        ];
     }
 
     /**

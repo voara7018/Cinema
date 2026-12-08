@@ -161,16 +161,54 @@ final class ReservationController
         $response->write($pdf);
     }
 
+    public function annuler(int $idReservation): void
+    {
+        if (!$this->verifierClient()) {
+            return;
+        }
+
+        if (!csrf_verifier()) {
+            flash('danger', 'Formulaire expiré. Réessaie.');
+            Flight::redirect('/reservations');
+            return;
+        }
+
+        try {
+            $annulee = $this->reservations->annulerReservation(
+                $idReservation,
+                (int) $_SESSION['user']['id']
+            );
+            flash(
+                'success',
+                $annulee
+                    ? 'La réservation a été annulée. Les billets restent consultables.'
+                    : 'Cette réservation était déjà annulée.'
+            );
+        } catch (DomainException $exception) {
+            flash('danger', $exception->getMessage());
+        }
+
+        Flight::redirect('/reservations');
+    }
+
     public function historique(): void
     {
         if (!$this->verifierClient()) {
             return;
         }
 
-        $reservations = $this->reservations->listerHistorique((int) $_SESSION['user']['id']);
+        $pageDemandee = filter_var(
+            $_GET['page'] ?? 1,
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1]]
+        );
+        $historique = $this->reservations->listerHistorique(
+            (int) $_SESSION['user']['id'],
+            $pageDemandee === false ? 1 : $pageDemandee
+        );
         $this->app->render('reservations/historique', [
             'titre' => 'Mes réservations',
-            'reservations' => $reservations,
+            'historique' => $historique,
         ]);
     }
 }
