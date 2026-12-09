@@ -31,37 +31,8 @@ final class SeanceController
             return;
         }
 
-        $saisie = [
-            'id_film' => is_string($_POST['id_film'] ?? null) ? $_POST['id_film'] : '',
-            'id_salle' => is_string($_POST['id_salle'] ?? null) ? $_POST['id_salle'] : '',
-            'date_heure_debut' => is_string($_POST['date_heure_debut'] ?? null)
-                ? $_POST['date_heure_debut']
-                : '',
-        ];
-        $erreurs = [];
-
-        $idFilm = filter_var($saisie['id_film'], FILTER_VALIDATE_INT);
-        $idSalle = filter_var($saisie['id_salle'], FILTER_VALIDATE_INT);
-        if ($idFilm === false || $idFilm < 1) {
-            $erreurs[] = 'Sélectionne un film valide.';
-        }
-        if ($idSalle === false || $idSalle < 1) {
-            $erreurs[] = 'Sélectionne une salle valide.';
-        }
-
-        $dateDebut = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $saisie['date_heure_debut']);
-        $erreursDate = DateTimeImmutable::getLastErrors();
-        if (
-            $dateDebut === false
-            || ($erreursDate !== false && ($erreursDate['warning_count'] > 0 || $erreursDate['error_count'] > 0))
-            || $dateDebut->format('Y-m-d\TH:i') !== $saisie['date_heure_debut']
-        ) {
-            $erreurs[] = 'Saisis une date et une heure valides.';
-            $dateDebut = null;
-        } elseif ($dateDebut <= new DateTimeImmutable()) {
-            $erreurs[] = 'La séance doit être programmée dans le futur.';
-        }
-
+        $saisie = $this->lireSaisie();
+        [$idFilm, $idSalle, $dateDebut, $erreurs] = $this->validerSaisie($saisie);
         if ($erreurs) {
             $this->afficher($saisie, $erreurs);
             return;
@@ -69,8 +40,8 @@ final class SeanceController
 
         try {
             $this->seances->creer(
-                (int) $idFilm,
-                (int) $idSalle,
+                $idFilm,
+                $idSalle,
                 $dateDebut,
                 (int) $_SESSION['user']['id']
             );

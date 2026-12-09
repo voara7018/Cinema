@@ -24,10 +24,8 @@ final class SeanceController
             session_start();
         }
 
-        // Récupération des séances depuis le modèle
         $lignes = $this->seanceModel->getSeancesAVenir();
 
-        // Regroupement des séances par film
         $films = $this->regrouperParFilm($lignes);
         $recherche = isset($_GET['q']) && is_string($_GET['q'])
             ? trim(mb_substr($_GET['q'], 0, 100))
@@ -72,7 +70,6 @@ final class SeanceController
 
         $utilisateur = $_SESSION['user'] ?? null;
 
-        // Affichage de la page d'accueil
         $this->app->render('accueil', [
             'films'       => $films,
             'utilisateur' => $utilisateur,
@@ -106,12 +103,6 @@ final class SeanceController
 
     }
 
-    /**
-     * Regroupe les lignes SQL (une par séance) en un tableau par film.
-     *
-     * @param array<int, array<string, mixed>> $lignes
-     * @return array<int, array<string, mixed>>
-     */
     private function regrouperParFilm(array $lignes): array
     {
         $films = [];
