@@ -23,6 +23,15 @@ class UtilisateurModel
         return $req->fetch(PDO::FETCH_ASSOC);
     }
 
+    public function trouverMotDePasseClient(int $id): string|false {
+        $req = $this->db->prepare("SELECT mot_de_passe FROM utilisateur
+                                  WHERE id_utilisateur = :id
+                                  AND id_role = (SELECT id_role FROM role WHERE nom_role = 'CLIENT')");
+        $req->execute(['id' => $id]);
+        $motDePasse = $req->fetchColumn();
+        return is_string($motDePasse) ? $motDePasse : false;
+    }
+
     public function creerClient(string $username, string $email, string $hash, ?string $telephone): bool {
         $req = $this->db->prepare("INSERT INTO utilisateur (username, email, mot_de_passe, telephone, id_role)
                                   VALUES (:username, :email, :hash, :telephone,
@@ -71,6 +80,24 @@ class UtilisateurModel
             'telephone' => $telephone,
             'id' => $id
         ]);
+    }
+
+    public function modifierProfilClient(int $id, string $username, string $email): bool {
+        $req = $this->db->prepare("UPDATE utilisateur SET username = :username, email = :email
+                                  WHERE id_utilisateur = :id
+                                  AND id_role = (SELECT id_role FROM role WHERE nom_role = 'CLIENT')");
+        return $req->execute([
+            'username' => $username,
+            'email' => $email,
+            'id' => $id
+        ]);
+    }
+
+    public function modifierMotDePasseClient(int $id, string $hash): bool {
+        $req = $this->db->prepare("UPDATE utilisateur SET mot_de_passe = :hash
+                                  WHERE id_utilisateur = :id
+                                  AND id_role = (SELECT id_role FROM role WHERE nom_role = 'CLIENT')");
+        return $req->execute(['hash' => $hash, 'id' => $id]);
     }
 
     public function changerActif(int $id, int $actif): bool {
