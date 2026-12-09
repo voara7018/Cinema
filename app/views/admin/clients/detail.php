@@ -8,6 +8,11 @@
         <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
         <button class="bouton <?= $client['actif'] ? 'danger-bouton' : 'secondaire' ?>" type="submit"><?= $client['actif'] ? 'Désactiver le compte' : 'Réactiver le compte' ?></button>
     </form>
+    <form method="post" action="/admin/clients/<?= (int) $client['id_utilisateur'] ?>/supprimer"
+          onsubmit="return confirm('Déplacer ce client dans la corbeille ? Son historique sera conservé.');">
+        <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
+        <button class="bouton danger-bouton" type="submit">Supprimer le client</button>
+    </form>
     <a class="retour" href="/admin/clients">← Retour à la liste</a>
 </section>
 <?php require __DIR__ . '/../../layouts/admin-footer.php'; ?>

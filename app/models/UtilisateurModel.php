@@ -2,6 +2,7 @@
 namespace app\models;
 
 use PDO;
+use DomainException;
 
 class UtilisateurModel
 {
@@ -9,7 +10,7 @@ class UtilisateurModel
 
     public function trouverParEmail(string $email): array|false {
         $sql = 'SELECT id_utilisateur, username, email, mot_de_passe, id_role, actif
-                FROM utilisateur WHERE email = :email LIMIT 1';
+                FROM utilisateur WHERE email = :email AND deleted_at IS NULL LIMIT 1';
         $req = $this->db->prepare($sql);
         $req->execute(['email' => $email]);
         return $req->fetch(PDO::FETCH_ASSOC);
@@ -17,7 +18,7 @@ class UtilisateurModel
 
     public function trouverParId(int $id): array|false {
         $req = $this->db->prepare('SELECT id_utilisateur, username, email, telephone, id_role, date_creation, actif
-                                  FROM utilisateur WHERE id_utilisateur = :id');
+                                  FROM utilisateur WHERE id_utilisateur = :id AND deleted_at IS NULL');
         $req->execute(['id' => $id]);
         return $req->fetch(PDO::FETCH_ASSOC);
     }
@@ -38,6 +39,7 @@ class UtilisateurModel
         $sql = "SELECT id_utilisateur, username, email, telephone, date_creation, actif
                 FROM utilisateur u JOIN role r ON r.id_role = u.id_role
                 WHERE r.nom_role = 'CLIENT'
+                AND u.deleted_at IS NULL
                 AND (username LIKE :recherche OR email LIKE :recherche)
                 ORDER BY id_utilisateur DESC LIMIT :limite OFFSET :debut";
         $req = $this->db->prepare($sql);
@@ -51,6 +53,7 @@ class UtilisateurModel
     public function compterClients(string $recherche): int {
         $req = $this->db->prepare("SELECT COUNT(*) FROM utilisateur u JOIN role r ON r.id_role = u.id_role
                                   WHERE r.nom_role = 'CLIENT'
+                                  AND u.deleted_at IS NULL
                                   AND (username LIKE :recherche OR email LIKE :recherche)");
         $req->execute(['recherche' => '%' . $recherche . '%']);
         return (int) $req->fetchColumn();
@@ -60,6 +63,7 @@ class UtilisateurModel
         $req = $this->db->prepare("UPDATE utilisateur SET username = :username, email = :email,
                                   telephone = :telephone
                                   WHERE id_utilisateur = :id
+                                  AND deleted_at IS NULL
                                   AND id_role = (SELECT id_role FROM role WHERE nom_role = 'CLIENT')");
         return $req->execute([
             'username' => $username,
@@ -72,8 +76,86 @@ class UtilisateurModel
     public function changerActif(int $id, int $actif): bool {
         $req = $this->db->prepare("UPDATE utilisateur SET actif = :actif
                                   WHERE id_utilisateur = :id
+                                  AND deleted_at IS NULL
                                   AND id_role = (SELECT id_role FROM role WHERE nom_role = 'CLIENT')");
         return $req->execute(['actif' => $actif, 'id' => $id]);
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function listerClientsSupprimes(): array
+    {
+        return $this->db->query(
+            "SELECT u.id_utilisateur, u.username, u.email, u.deleted_at,
+                    (SELECT COUNT(*) FROM reservation WHERE id_utilisateur = u.id_utilisateur)
+                  + (SELECT COUNT(*) FROM historique_statut_seance WHERE modifie_par = u.id_utilisateur)
+                  + (SELECT COUNT(*) FROM historique_statut_reservation WHERE modifie_par = u.id_utilisateur)
+                  + (SELECT COUNT(*) FROM historique_statut_paiement WHERE modifie_par = u.id_utilisateur)
+                  + (SELECT COUNT(*) FROM annulation_seance WHERE id_utilisateur = u.id_utilisateur)
+                    AS nb_references
+             FROM utilisateur u
+             JOIN role r ON r.id_role = u.id_role
+             WHERE r.nom_role = 'CLIENT' AND u.deleted_at IS NOT NULL
+             ORDER BY u.deleted_at DESC, u.id_utilisateur DESC"
+        )->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function supprimerLogiquementClient(int $id): bool
+    {
+        $req = $this->db->prepare(
+            "UPDATE utilisateur
+             SET deleted_at = CURRENT_TIMESTAMP, actif = 0
+             WHERE id_utilisateur = :id AND deleted_at IS NULL
+               AND id_role = (SELECT id_role FROM role WHERE nom_role = 'CLIENT')"
+        );
+        $req->execute(['id' => $id]);
+        return $req->rowCount() === 1;
+    }
+
+    public function restaurerClient(int $id): bool
+    {
+        $req = $this->db->prepare(
+            "UPDATE utilisateur SET deleted_at = NULL
+             WHERE id_utilisateur = :id AND deleted_at IS NOT NULL
+               AND id_role = (SELECT id_role FROM role WHERE nom_role = 'CLIENT')"
+        );
+        $req->execute(['id' => $id]);
+        return $req->rowCount() === 1;
+    }
+
+    public function supprimerDefinitivementClient(int $id): bool
+    {
+        $req = $this->db->prepare(<<<'SQL'
+SELECT
+    (SELECT COUNT(*) FROM reservation WHERE id_utilisateur = :reservation_id)
+  + (SELECT COUNT(*) FROM historique_statut_seance WHERE modifie_par = :seance_id)
+  + (SELECT COUNT(*) FROM historique_statut_reservation WHERE modifie_par = :reservation_history_id)
+  + (SELECT COUNT(*) FROM historique_statut_paiement WHERE modifie_par = :paiement_id)
+  + (SELECT COUNT(*) FROM annulation_seance WHERE id_utilisateur = :annulation_id)
+SQL);
+        $req->execute([
+            'reservation_id' => $id,
+            'seance_id' => $id,
+            'reservation_history_id' => $id,
+            'paiement_id' => $id,
+            'annulation_id' => $id,
+        ]);
+        if ((int) $req->fetchColumn() > 0) {
+            throw new DomainException('Ce client possède des réservations ou des traces liées. Sa suppression définitive est bloquée.');
+        }
+
+        $req = $this->db->prepare(
+            "DELETE FROM utilisateur
+             WHERE id_utilisateur = :id AND deleted_at IS NOT NULL
+               AND id_role = (SELECT id_role FROM role WHERE nom_role = 'CLIENT')"
+        );
+        $req->execute(['id' => $id]);
+        if ($req->rowCount() !== 1) {
+            throw new DomainException('Ce client n’est pas dans la corbeille.');
+        }
+
+        return true;
     }
 
     public function emailExiste(string $email, ?int $saufId = null): bool {

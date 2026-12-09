@@ -4,6 +4,7 @@ use app\controllers\ReservationController;
 use app\controllers\SeanceController;
 use app\controllers\admin\AuthController as AdminAuthController;
 use app\controllers\admin\ClientController as AdminClientController;
+use app\controllers\admin\CorbeilleController;
 use app\controllers\admin\DashboardController;
 use app\controllers\admin\FilmController as AdminFilmController;
 use app\controllers\admin\ReservationController as AdminReservationController;
@@ -65,6 +66,9 @@ $router->group('', function (Router $router) {
         Flight::route('GET /clients/@id:[0-9]+/modifier', [AdminClientController::class, 'modifierForm']);
         Flight::route('POST /clients/@id:[0-9]+/modifier', [AdminClientController::class, 'modifier']);
         Flight::route('POST /clients/@id:[0-9]+/statut', [AdminClientController::class, 'statut']);
+        Flight::route('POST /clients/@id:[0-9]+/supprimer', [AdminClientController::class, 'supprimer']);
+        Flight::route('POST /clients/@id:[0-9]+/restaurer', [AdminClientController::class, 'restaurer']);
+        Flight::route('POST /clients/@id:[0-9]+/purger', [AdminClientController::class, 'supprimerDefinitivement']);
 
         Flight::route('GET /films', [AdminFilmController::class, 'index']);
         Flight::route('GET /films/ajouter', [AdminFilmController::class, 'ajouterForm']);
@@ -72,11 +76,16 @@ $router->group('', function (Router $router) {
         Flight::route('GET /films/@id:[0-9]+/modifier', [AdminFilmController::class, 'modifierForm']);
         Flight::route('POST /films/@id:[0-9]+/modifier', [AdminFilmController::class, 'modifier']);
         Flight::route('POST /films/@id:[0-9]+/supprimer', [AdminFilmController::class, 'supprimer']);
+        Flight::route('POST /films/@id:[0-9]+/restaurer', [AdminFilmController::class, 'restaurer']);
+        Flight::route('POST /films/@id:[0-9]+/purger', [AdminFilmController::class, 'supprimerDefinitivement']);
         Flight::route('GET /seances', [AdminSeanceController::class, 'index']);
         Flight::route('POST /seances', [AdminSeanceController::class, 'ajouter']);
         Flight::route('GET /seances/@id:[0-9]+/modifier', [AdminSeanceController::class, 'modifierForm']);
         Flight::route('POST /seances/@id:[0-9]+/modifier', [AdminSeanceController::class, 'modifier']);
         Flight::route('POST /seances/@id:[0-9]+/supprimer', [AdminSeanceController::class, 'supprimer']);
+        Flight::route('POST /seances/@id:[0-9]+/restaurer', [AdminSeanceController::class, 'restaurer']);
+        Flight::route('POST /seances/@id:[0-9]+/purger', [AdminSeanceController::class, 'supprimerDefinitivement']);
+        Flight::route('GET /corbeille', [CorbeilleController::class, 'index']);
         Flight::route('GET /reservations', [AdminReservationController::class, 'index']);
         Flight::route('GET /reservations/@id:[0-9]+', [AdminReservationController::class, 'detail']);
         Flight::route('POST /reservations/@id:[0-9]+/annuler', [AdminReservationController::class, 'annuler']);

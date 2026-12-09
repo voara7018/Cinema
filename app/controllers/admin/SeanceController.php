@@ -158,8 +158,54 @@ final class SeanceController
             return;
         }
 
-        flash('success', 'La séance a été supprimée.');
+        flash('success', 'La séance a été déplacée dans la corbeille.');
         Flight::redirect('/admin/seances');
+    }
+
+    public function restaurer(int $idSeance): void
+    {
+        if (!csrf_verifier()) {
+            flash('danger', 'Action non autorisée.');
+            Flight::redirect('/admin/corbeille');
+            return;
+        }
+        try {
+            $this->seances->restaurer($idSeance);
+        } catch (DomainException $exception) {
+            flash('danger', $exception->getMessage());
+            Flight::redirect('/admin/corbeille');
+            return;
+        } catch (PDOException $exception) {
+            error_log('Échec de restauration de séance : ' . $exception->getMessage());
+            flash('danger', 'La séance n’a pas pu être restaurée.');
+            Flight::redirect('/admin/corbeille');
+            return;
+        }
+        flash('success', 'La séance a été restaurée.');
+        Flight::redirect('/admin/corbeille');
+    }
+
+    public function supprimerDefinitivement(int $idSeance): void
+    {
+        if (!csrf_verifier()) {
+            flash('danger', 'Action non autorisée.');
+            Flight::redirect('/admin/corbeille');
+            return;
+        }
+        try {
+            $this->seances->supprimerDefinitivement($idSeance);
+        } catch (DomainException $exception) {
+            flash('danger', $exception->getMessage());
+            Flight::redirect('/admin/corbeille');
+            return;
+        } catch (PDOException $exception) {
+            error_log('Échec de purge de séance : ' . $exception->getMessage());
+            flash('danger', 'La séance n’a pas pu être supprimée définitivement.');
+            Flight::redirect('/admin/corbeille');
+            return;
+        }
+        flash('success', 'La séance a été supprimée définitivement.');
+        Flight::redirect('/admin/corbeille');
     }
 
     /**

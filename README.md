@@ -11,7 +11,9 @@ Le projet est réalisé en binôme par `voara7018` et `ManevaEli`.
 ## Accès aux espaces
 
 - **Espace visiteurs et clients :** <http://localhost:8000/>
+  > Créer un compte pour se connecter
 - **Espace d’administration :** <http://localhost:8000/admin/>
+  > Ourvrir admin.md pour se connecter 
   
 ## Prérequis
 
@@ -46,17 +48,24 @@ sqlite3 cinema.sqlite < seed.sql
 
 `schema.sql` crée les tables ; `seed.sql` insère les rôles, salles, tarifs, genres et films d’exemple, mais ne crée aucun compte de démonstration. Ne relancez pas ces commandes sur une base déjà initialisée.
 
-Pour une base existante sans la colonne de prix figé des billets, appliquer une seule fois la migration :
+Pour une base existante qui ne possède pas encore les colonnes `deleted_at`, appliquer une seule fois la migration :
 
 ```sh
-sqlite3 cinema.sqlite < migrations/2026-12-08-prix-unitaire-billet.sql
+sqlite3 cinema.sqlite < migrations/2026-12-09-soft-delete.sql
 ```
+
+Ne l’exécutez pas si ces trois colonnes sont déjà présentes.
 
 4. Lancer le serveur PHP intégré avec le script Composer défini dans `composer.json` :
 
 ```sh
    composer start
 ```
+5. Lancer le projet
+```sh
+   php -S localhost:8000 -t public
+```
+
 ## Structure du projet
 
 - `app/config/` — configuration, initialisation de Flight et routes.

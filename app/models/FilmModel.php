@@ -19,6 +19,7 @@ final class FilmModel
         $films = $this->db->query(
             'SELECT id_film, titre, description, realisateur, duree, date_sortie, affiche, date_expiration
              FROM film
+             WHERE deleted_at IS NULL
              ORDER BY titre COLLATE NOCASE'
         )->fetchAll(PDO::FETCH_ASSOC);
 
@@ -33,7 +34,7 @@ final class FilmModel
         $stmt = $this->db->prepare(
             'SELECT id_film, titre, description, realisateur, duree, date_sortie, affiche, date_expiration
              FROM film
-             WHERE id_film = :id'
+             WHERE id_film = :id AND deleted_at IS NULL'
         );
         $stmt->execute(['id' => $id]);
 
@@ -136,23 +137,56 @@ final class FilmModel
 
     public function supprimer(int $id): bool
     {
+        $stmt = $this->db->prepare(
+            'UPDATE film SET deleted_at = CURRENT_TIMESTAMP
+             WHERE id_film = :id AND deleted_at IS NULL'
+        );
+        $stmt->execute(['id' => $id]);
+        return $stmt->rowCount() === 1;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function listerSupprimes(): array
+    {
+        return $this->db->query(
+            'SELECT f.id_film, f.titre, f.affiche, f.deleted_at,
+                    (SELECT COUNT(*) FROM seance s WHERE s.id_film = f.id_film) AS nb_seances
+             FROM film f
+             WHERE f.deleted_at IS NOT NULL
+             ORDER BY f.deleted_at DESC, f.id_film DESC'
+        )->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function restaurer(int $id): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE film SET deleted_at = NULL
+             WHERE id_film = :id AND deleted_at IS NOT NULL'
+        );
+        $stmt->execute(['id' => $id]);
+        return $stmt->rowCount() === 1;
+    }
+
+    public function supprimerDefinitivement(int $id): bool
+    {
         $this->db->beginTransaction();
         try {
+            $seances = $this->db->prepare('SELECT COUNT(*) FROM seance WHERE id_film = :id');
+            $seances->execute(['id' => $id]);
+            if ((int) $seances->fetchColumn() > 0) {
+                throw new \DomainException('Ce film possède des séances liées. Supprimez-les définitivement avant de purger le film.');
+            }
+
             $liens = $this->db->prepare('DELETE FROM film_genre WHERE id_film = :id');
             $liens->execute(['id' => $id]);
-
             $stmt = $this->db->prepare(
-                'DELETE FROM film
-                 WHERE id_film = :id
-                   AND NOT EXISTS (
-                       SELECT 1 FROM seance WHERE seance.id_film = film.id_film
-                   )'
+                'DELETE FROM film WHERE id_film = :id AND deleted_at IS NOT NULL'
             );
             $stmt->execute(['id' => $id]);
-
-            if ($stmt->rowCount() === 0) {
-                $this->db->rollBack();
-                return false;
+            if ($stmt->rowCount() !== 1) {
+                throw new \DomainException('Ce film n’est pas dans la corbeille.');
             }
 
             $this->db->commit();

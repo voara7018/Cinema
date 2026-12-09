@@ -1,10 +1,11 @@
 # INSERER ADMIN
 ## générer mdp sécurisé
-> php -r "echo password_hash('Admin12', PASSWORD_DEFAULT);"
+**votre_mot_de_passe_admin:** à remplacer
+> php -r "echo password_hash('votre_mot_de_passe_admin', PASSWORD_DEFAULT);"
 
 ## insérer dans base le nouveau admin
 ### Nb: 
-- HASH_ICI: à remplacer par le mdp sécurisé générer 
+**HASH_ICI:** à remplacer par le mdp sécurisé générer 
 ``` sql
 INSERT INTO utilisateur (
     username,
@@ -13,12 +14,9 @@ INSERT INTO utilisateur (
     id_role
 )
 VALUES (
-    'admin',
-    'admin@cinema.com',
+    'nom_admin',
+    'email_admin',
     'HASH_ICI',
     (SELECT id_role FROM role WHERE nom_role = 'EMPLOYE')
 );
 ```
-
-## 
-

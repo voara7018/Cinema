@@ -85,14 +85,12 @@ $saisie = $saisie ?? [];
                             <?php if ($modifiable): ?>
                                 <?php if (!(int) $seance['a_billets']): ?>
                                     <a href="/admin/seances/<?= (int) $seance['id_seance'] ?>/modifier">Modifier</a>
-                                    <form method="post" action="/admin/seances/<?= (int) $seance['id_seance'] ?>/supprimer"
-                                          onsubmit="return confirm('Supprimer cette séance ? Cette action est définitive.');">
-                                        <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
-                                        <button class="lien-action danger-texte" type="submit">Supprimer</button>
-                                    </form>
-                                <?php else: ?>
-                                    <span>Billets réservés : modification et suppression indisponibles</span>
                                 <?php endif; ?>
+                                <form method="post" action="/admin/seances/<?= (int) $seance['id_seance'] ?>/supprimer"
+                                      onsubmit="return confirm('Déplacer cette séance dans la corbeille ? Les réservations et billets seront conservés.');">
+                                    <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
+                                    <button class="lien-action danger-texte" type="submit">Mettre à la corbeille</button>
+                                </form>
                             <?php else: ?>
                                 <span>Historique</span>
                             <?php endif; ?>

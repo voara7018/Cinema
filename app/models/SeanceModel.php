@@ -32,6 +32,7 @@ seances_programmees AS (
     INNER JOIN dernier_statut_seance dss ON dss.id_seance = s.id_seance
     INNER JOIN statut_seance ss          ON ss.id_statut = dss.id_statut
     WHERE ss.nom_statut = 'PROGRAMMEE'
+      AND s.deleted_at IS NULL
       AND s.date_heure_debut > datetime('now', 'localtime')
 ),
 dernier_statut_reservation AS (
@@ -84,6 +85,7 @@ LEFT JOIN capacite_salle cs ON cs.id_salle = sp.id_salle
 LEFT JOIN places_occupees po ON po.id_seance = sp.id_seance
 WHERE (f.date_expiration IS NULL
    OR f.date_expiration >= date('now', 'localtime'))
+  AND f.deleted_at IS NULL
   AND (:id_film IS NULL OR f.id_film = :id_film)
 ORDER BY f.titre, sp.date_heure_debut
 SQL;
@@ -96,16 +98,15 @@ SQL;
         $this->db->exec('PRAGMA foreign_keys = ON');
     }
 
-    /**
-     * @return array<int, array{id_film: int, titre: string, duree: int}>
-     */
     public function listerFilmsDisponibles(): array
     {
         $stmt = $this->db->query(
             "SELECT id_film, titre, duree
              FROM film
-             WHERE date_expiration IS NULL
+             WHERE deleted_at IS NULL
+               AND (date_expiration IS NULL
                 OR date_expiration >= date('now', 'localtime')
+               )
              ORDER BY titre COLLATE NOCASE"
         );
 
@@ -119,9 +120,6 @@ SQL;
         );
     }
 
-    /**
-     * @return array<int, array{id_salle: int, nom_salle: string}>
-     */
     public function listerSalles(): array
     {
         $stmt = $this->db->query(
@@ -137,9 +135,7 @@ SQL;
         );
     }
 
-    /**
-     * @return array<int, array<string, mixed>>
-     */
+  
     public function listerPourAdministration(): array
     {
         $stmt = $this->db->query(
@@ -158,15 +154,13 @@ SQL;
              FROM seance s
              INNER JOIN film f ON f.id_film = s.id_film
              INNER JOIN salle sa ON sa.id_salle = s.id_salle
+             WHERE s.deleted_at IS NULL
              ORDER BY datetime(s.date_heure_debut) DESC, s.id_seance DESC"
         );
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    /**
-     * @return array<string, mixed>|false
-     */
     public function trouverPourModification(int $idSeance): array|false
     {
         $stmt = $this->db->prepare(
@@ -184,6 +178,7 @@ SQL;
                     ) AS a_billets
              FROM seance s
              WHERE s.id_seance = :id_seance
+               AND s.deleted_at IS NULL
                AND s.date_heure_debut > datetime('now', 'localtime')"
         );
         $stmt->execute(['id_seance' => $idSeance]);
@@ -290,23 +285,118 @@ SQL;
             if ($seance === false || $seance['statut'] !== 'PROGRAMMEE') {
                 throw new DomainException('Seules les séances futures programmées peuvent être supprimées.');
             }
-            if ((int) $seance['a_billets'] !== 0) {
-                throw new DomainException('Cette séance a déjà des billets réservés. Annule les réservations avant de la supprimer.');
-            }
-
-            $annulations = $this->db->prepare('DELETE FROM annulation_seance WHERE id_seance = :id_seance');
-            $annulations->execute(['id_seance' => $idSeance]);
-            $historique = $this->db->prepare('DELETE FROM historique_statut_seance WHERE id_seance = :id_seance');
-            $historique->execute(['id_seance' => $idSeance]);
             $suppression = $this->db->prepare(
-                'DELETE FROM seance WHERE id_seance = :id_seance'
+                'UPDATE seance SET deleted_at = CURRENT_TIMESTAMP
+                 WHERE id_seance = :id_seance AND deleted_at IS NULL'
             );
             $suppression->execute(['id_seance' => $idSeance]);
 
             if ($suppression->rowCount() !== 1) {
-                throw new DomainException('La séance n’a pas pu être supprimée.');
+                throw new DomainException('La séance n’a pas pu être déplacée dans la corbeille.');
             }
 
+            $this->db->commit();
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    public function listerSupprimees(): array
+    {
+        return $this->db->query(
+            "SELECT s.id_seance, f.titre, s.date_heure_debut, s.deleted_at,
+                    EXISTS (SELECT 1 FROM billet b WHERE b.id_seance = s.id_seance) AS a_billets
+             FROM seance s
+             INNER JOIN film f ON f.id_film = s.id_film
+             WHERE s.deleted_at IS NOT NULL
+             ORDER BY s.deleted_at DESC, s.id_seance DESC"
+        )->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function restaurer(int $idSeance): void
+    {
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare(
+                "SELECT s.id_film, s.id_salle, s.date_heure_debut,
+                        COALESCE((
+                            SELECT ss.nom_statut
+                            FROM historique_statut_seance hss
+                            INNER JOIN statut_seance ss ON ss.id_statut = hss.id_statut
+                            WHERE hss.id_seance = s.id_seance
+                            ORDER BY hss.date_modification DESC, hss.id_historique DESC
+                            LIMIT 1
+                        ), 'INCONNU') AS statut
+                 FROM seance s
+                 WHERE s.id_seance = :id AND s.deleted_at IS NOT NULL"
+            );
+            $stmt->execute(['id' => $idSeance]);
+            $seance = $stmt->fetch(PDO::FETCH_ASSOC);
+            if ($seance === false || $seance['statut'] !== 'PROGRAMMEE') {
+                throw new DomainException('Seule une séance future programmée peut être restaurée.');
+            }
+
+            $dateDebut = new DateTimeImmutable($seance['date_heure_debut']);
+            if ($dateDebut <= new DateTimeImmutable()) {
+                throw new DomainException('Cette séance est passée et ne peut pas être restaurée.');
+            }
+            $this->verifierDisponibilite(
+                (int) $seance['id_film'],
+                (int) $seance['id_salle'],
+                $dateDebut,
+                $idSeance
+            );
+
+            $restore = $this->db->prepare(
+                'UPDATE seance SET deleted_at = NULL
+                 WHERE id_seance = :id AND deleted_at IS NOT NULL'
+            );
+            $restore->execute(['id' => $idSeance]);
+            if ($restore->rowCount() !== 1) {
+                throw new DomainException('La séance n’a pas pu être restaurée.');
+            }
+            $this->db->commit();
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    public function supprimerDefinitivement(int $idSeance): void
+    {
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare(
+                'SELECT deleted_at FROM seance WHERE id_seance = :id'
+            );
+            $stmt->execute(['id' => $idSeance]);
+            $seance = $stmt->fetch(PDO::FETCH_ASSOC);
+            if ($seance === false || $seance['deleted_at'] === null) {
+                throw new DomainException('Cette séance n’est pas dans la corbeille.');
+            }
+
+            $billets = $this->db->prepare('SELECT COUNT(*) FROM billet WHERE id_seance = :id');
+            $billets->execute(['id' => $idSeance]);
+            if ((int) $billets->fetchColumn() > 0) {
+                throw new DomainException('Cette séance possède des billets liés. Sa suppression définitive est bloquée.');
+            }
+
+            $annulations = $this->db->prepare('DELETE FROM annulation_seance WHERE id_seance = :id');
+            $annulations->execute(['id' => $idSeance]);
+            $historique = $this->db->prepare('DELETE FROM historique_statut_seance WHERE id_seance = :id');
+            $historique->execute(['id' => $idSeance]);
+            $delete = $this->db->prepare(
+                'DELETE FROM seance WHERE id_seance = :id AND deleted_at IS NOT NULL'
+            );
+            $delete->execute(['id' => $idSeance]);
+            if ($delete->rowCount() !== 1) {
+                throw new DomainException('La séance n’a pas pu être supprimée définitivement.');
+            }
             $this->db->commit();
         } catch (\Throwable $exception) {
             if ($this->db->inTransaction()) {
@@ -329,6 +419,7 @@ SQL;
             "SELECT duree
              FROM film
              WHERE id_film = :id_film
+               AND deleted_at IS NULL
                AND (date_expiration IS NULL OR date_expiration >= date(:date_debut))"
         );
         $filmStmt->execute([
@@ -352,6 +443,8 @@ SQL;
              FROM seance s
              INNER JOIN film f ON f.id_film = s.id_film
              WHERE s.id_salle = :id_salle
+               AND s.deleted_at IS NULL
+               AND f.deleted_at IS NULL
                AND (:id_seance IS NULL OR s.id_seance <> :id_seance)
                AND s.date_heure_debut < :date_fin
                AND datetime(s.date_heure_debut, printf('+%d minutes', f.duree)) > :date_debut
@@ -378,11 +471,7 @@ SQL;
         return $film;
     }
 
-    /**
-     * Récupère toutes les séances à venir et leurs informations.
-     *
-     * @return array<int, array<string, mixed>>
-     */
+
     public function getSeancesAVenir(?int $idFilm = null): array
     {
         $stmt = $this->db->prepare(self::SQL_SEANCES_A_VENIR);
@@ -391,9 +480,6 @@ SQL;
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    /**
-     * @return array<int, string>
-     */
     public function getGenres(): array
     {
         $stmt = $this->db->query(

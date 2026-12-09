@@ -29,9 +29,9 @@
                     <td class="actions-film">
                         <a href="/admin/films/<?= (int) $film['id_film'] ?>/modifier">Modifier</a>
                         <form method="post" action="/admin/films/<?= (int) $film['id_film'] ?>/supprimer"
-                              onsubmit="return confirm('Supprimer ce film ? Cette action est définitive.');">
+                              onsubmit="return confirm('Déplacer ce film dans la corbeille ?');">
                             <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
-                            <button class="lien-action danger-texte" type="submit">Supprimer</button>
+                            <button class="lien-action danger-texte" type="submit">Mettre à la corbeille</button>
                         </form>
                     </td>
                 </tr>
