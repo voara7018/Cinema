@@ -37,7 +37,13 @@ final class FilmController
 
     public function ajouterForm(): void
     {
-        $this->afficherFormulaire('Ajouter un film', []);
+        $urlCanonique = url_formulaire_canonique('/admin/films/ajouter');
+        if ($urlCanonique !== null) {
+            Flight::redirect($urlCanonique);
+            return;
+        }
+        $etat = lire_etat_formulaire('film-ajouter');
+        $this->afficherFormulaire('Ajouter un film', $etat['saisie'], $etat['erreurs'], null, $etat['jeton']);
     }
 
     public function ajouter(): void
@@ -52,7 +58,8 @@ final class FilmController
         $film = $this->validerDonnees($_POST, $erreurs);
         $affiche = $erreurs ? null : $this->enregistrerAffiche($_FILES['affiche'] ?? null, $erreurs);
         if ($erreurs) {
-            $this->afficherFormulaire('Ajouter un film', $film, $erreurs);
+            $jeton = enregistrer_etat_formulaire('film-ajouter', $film, $erreurs);
+            Flight::redirect(url_reprise_formulaire('/admin/films/ajouter', $jeton));
             return;
         }
 
@@ -64,6 +71,7 @@ final class FilmController
             throw $exception;
         }
 
+        nettoyer_etat_formulaire('film-ajouter');
         flash('success', 'Le film a été ajouté.');
         Flight::redirect('/admin/films');
     }
@@ -76,7 +84,20 @@ final class FilmController
             return;
         }
 
-        $this->afficherFormulaire('Modifier le film', $film, [], $id);
+        $urlCanonique = url_formulaire_canonique('/admin/films/' . $id . '/modifier');
+        if ($urlCanonique !== null) {
+            Flight::redirect($urlCanonique);
+            return;
+        }
+        $cle = 'film-modifier-' . $id;
+        $etat = lire_etat_formulaire($cle);
+        $this->afficherFormulaire(
+            'Modifier le film',
+            array_merge($film, $etat['saisie']),
+            $etat['erreurs'],
+            $id,
+            $etat['jeton']
+        );
     }
 
     public function modifier(int $id): void
@@ -97,12 +118,9 @@ final class FilmController
         $film = $this->validerDonnees($_POST, $erreurs);
         $nouvelleAffiche = $erreurs ? null : $this->enregistrerAffiche($_FILES['affiche'] ?? null, $erreurs);
         if ($erreurs) {
-            $this->afficherFormulaire(
-                'Modifier le film',
-                array_merge($filmExistant, $film),
-                $erreurs,
-                $id
-            );
+            $cle = 'film-modifier-' . $id;
+            $jeton = enregistrer_etat_formulaire($cle, $film, $erreurs);
+            Flight::redirect(url_reprise_formulaire('/admin/films/' . $id . '/modifier', $jeton));
             return;
         }
 
@@ -116,11 +134,13 @@ final class FilmController
 
         if (!$enregistre) {
             $this->supprimerFichierAffiche($nouvelleAffiche);
+            nettoyer_etat_formulaire('film-modifier-' . $id);
             flash('danger', 'Le film n’a pas pu être modifié.');
             Flight::redirect('/admin/films/' . $id . '/modifier');
             return;
         }
 
+        nettoyer_etat_formulaire('film-modifier-' . $id);
         if ($nouvelleAffiche !== null && $nouvelleAffiche !== $filmExistant['affiche']) {
             $this->supprimerFichierAffiche($filmExistant['affiche']);
         }
@@ -219,7 +239,7 @@ final class FilmController
 
     /**
      * @param array<string, mixed> $entree
-     * @param array<int, string> $erreurs
+     * @param array<string, string> $erreurs
      * @return array<string, mixed>
      */
     private function validerDonnees(array $entree, array &$erreurs): array
@@ -240,21 +260,21 @@ final class FilmController
         $genreIds = [];
 
         if ($titre === '' || mb_strlen($titre) > 200) {
-            $erreurs[] = 'Le titre est obligatoire et ne doit pas dépasser 200 caractères.';
+            $erreurs['titre'] = 'Le titre est obligatoire et ne doit pas dépasser 200 caractères.';
         }
         if (mb_strlen($realisateur) > 150) {
-            $erreurs[] = 'Le nom du réalisateur ne doit pas dépasser 150 caractères.';
+            $erreurs['realisateur'] = 'Le nom du réalisateur ne doit pas dépasser 150 caractères.';
         }
 
         if (!is_array($genresEntree)) {
-            $erreurs[] = 'La sélection des genres est invalide.';
+            $erreurs['genre_ids'] = 'La sélection des genres est invalide.';
         } else {
             foreach ($genresEntree as $idGenreBrut) {
                 $idGenre = is_int($idGenreBrut) || is_string($idGenreBrut)
                     ? filter_var($idGenreBrut, FILTER_VALIDATE_INT)
                     : false;
                 if ($idGenre === false || $idGenre < 1) {
-                    $erreurs[] = 'La sélection des genres est invalide.';
+                    $erreurs['genre_ids'] = 'La sélection des genres est invalide.';
                     continue;
                 }
                 $genreIds[] = $idGenre;
@@ -263,21 +283,21 @@ final class FilmController
             $genreIds = array_values(array_unique($genreIds));
             $idsDisponibles = array_column($this->films->listerGenres(), 'id_genre');
             if (array_diff($genreIds, $idsDisponibles) !== []) {
-                $erreurs[] = 'Un des genres sélectionnés n’existe pas.';
+                $erreurs['genre_ids'] = 'Un des genres sélectionnés n’existe pas.';
             }
         }
 
         $duree = filter_var($dureeTexte, FILTER_VALIDATE_INT);
         if ($duree === false || $duree < 1) {
-            $erreurs[] = 'La durée doit être un nombre de minutes supérieur à zéro.';
+            $erreurs['duree'] = 'La durée doit être un nombre de minutes supérieur à zéro.';
             $duree = 0;
         }
 
         if ($dateSortie !== '' && !$this->dateValide($dateSortie)) {
-            $erreurs[] = 'La date de sortie est invalide.';
+            $erreurs['date_sortie'] = 'La date de sortie est invalide.';
         }
         if ($dateExpiration !== '' && !$this->dateValide($dateExpiration)) {
-            $erreurs[] = 'La date d’expiration est invalide.';
+            $erreurs['date_expiration'] = 'La date d’expiration est invalide.';
         }
         if (
             $dateSortie !== ''
@@ -286,7 +306,7 @@ final class FilmController
             && $this->dateValide($dateExpiration)
             && $dateExpiration < $dateSortie
         ) {
-            $erreurs[] = 'La date d’expiration ne peut pas précéder la date de sortie.';
+            $erreurs['date_expiration'] = 'La date d’expiration ne peut pas précéder la date de sortie.';
         }
 
         return [
@@ -312,7 +332,7 @@ final class FilmController
 
     /**
      * @param mixed $fichier
-     * @param array<int, string> $erreurs
+     * @param array<string, string> $erreurs
      */
     private function enregistrerAffiche(mixed $fichier, array &$erreurs): ?string
     {
@@ -325,7 +345,7 @@ final class FilmController
             return null;
         }
         if ($codeErreur !== UPLOAD_ERR_OK || !is_string($fichier['tmp_name'] ?? null)) {
-            $erreurs[] = 'Le téléversement de l’affiche a échoué.';
+            $erreurs['affiche'] = 'Le téléversement de l’affiche a échoué.';
             return null;
         }
 
@@ -333,23 +353,23 @@ final class FilmController
         $image = getimagesize($fichier['tmp_name']);
         $type = is_array($image) ? ($image['mime'] ?? '') : '';
         if ($taille === false || $taille > self::MAX_AFFICHE_BYTES) {
-            $erreurs[] = 'L’affiche ne doit pas dépasser 5 Mo.';
+            $erreurs['affiche'] = 'L’affiche ne doit pas dépasser 5 Mo.';
             return null;
         }
         if (!isset(self::AFFICHES_TYPES[$type])) {
-            $erreurs[] = 'L’affiche doit être une image JPG, PNG, GIF ou WebP valide.';
+            $erreurs['affiche'] = 'L’affiche doit être une image JPG, PNG, GIF ou WebP valide.';
             return null;
         }
 
         $repertoire = dirname(__DIR__, 3) . '/public/assets/affiches';
         if (!is_dir($repertoire) && !mkdir($repertoire, 0775, true) && !is_dir($repertoire)) {
-            $erreurs[] = 'Le dossier de stockage des affiches n’a pas pu être créé.';
+            $erreurs['affiche'] = 'Le dossier de stockage des affiches n’a pas pu être créé.';
             return null;
         }
 
         $nom = bin2hex(random_bytes(16)) . '.' . self::AFFICHES_TYPES[$type];
         if (!move_uploaded_file($fichier['tmp_name'], $repertoire . '/' . $nom)) {
-            $erreurs[] = 'L’affiche n’a pas pu être enregistrée.';
+            $erreurs['affiche'] = 'L’affiche n’a pas pu être enregistrée.';
             return null;
         }
 
@@ -373,15 +393,22 @@ final class FilmController
 
     /**
      * @param array<string, mixed> $film
-     * @param array<int, string> $erreurs
+     * @param array<string, string> $erreurs
      */
-    private function afficherFormulaire(string $titre, array $film, array $erreurs = [], ?int $id = null): void
+    private function afficherFormulaire(
+        string $titre,
+        array $film,
+        array $erreurs = [],
+        ?int $id = null,
+        ?string $jetonFormulaire = null
+    ): void
     {
         $this->app->render('admin/films/formulaire', [
             'titre' => $titre,
             'film' => $film,
             'erreurs' => $erreurs,
             'idFilm' => $id,
+            'jetonFormulaire' => $jetonFormulaire,
             'genresDisponibles' => $this->films->listerGenres(),
         ]);
     }

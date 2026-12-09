@@ -20,7 +20,13 @@ final class SeanceController
 
     public function index(): void
     {
-        $this->afficher();
+        $urlCanonique = url_formulaire_canonique('/admin/seances');
+        if ($urlCanonique !== null) {
+            Flight::redirect($urlCanonique);
+            return;
+        }
+        $etat = lire_etat_formulaire('seance-ajouter');
+        $this->afficher($etat['saisie'], $etat['erreurs'], $etat['jeton']);
     }
 
     public function ajouter(): void
@@ -34,7 +40,8 @@ final class SeanceController
         $saisie = $this->lireSaisie();
         [$idFilm, $idSalle, $dateDebut, $erreurs] = $this->validerSaisie($saisie);
         if ($erreurs) {
-            $this->afficher($saisie, $erreurs);
+            $jeton = enregistrer_etat_formulaire('seance-ajouter', $saisie, $erreurs);
+            Flight::redirect(url_reprise_formulaire('/admin/seances', $jeton));
             return;
         }
 
@@ -46,14 +53,19 @@ final class SeanceController
                 (int) $_SESSION['user']['id']
             );
         } catch (DomainException $exception) {
-            $this->afficher($saisie, [$exception->getMessage()]);
+            $erreurs = ['general' => $exception->getMessage()];
+            $jeton = enregistrer_etat_formulaire('seance-ajouter', $saisie, $erreurs);
+            Flight::redirect(url_reprise_formulaire('/admin/seances', $jeton));
             return;
         } catch (PDOException $exception) {
             error_log('Échec de création de séance : ' . $exception->getMessage());
-            $this->afficher($saisie, ['La séance n’a pas pu être enregistrée. Réessaie.']);
+            $erreurs = ['general' => 'La séance n’a pas pu être enregistrée. Réessaie.'];
+            $jeton = enregistrer_etat_formulaire('seance-ajouter', $saisie, $erreurs);
+            Flight::redirect(url_reprise_formulaire('/admin/seances', $jeton));
             return;
         }
 
+        nettoyer_etat_formulaire('seance-ajouter');
         flash('success', 'La séance a été ajoutée et est maintenant visible sur le site.');
         Flight::redirect('/admin/seances');
     }
@@ -71,11 +83,18 @@ final class SeanceController
             return;
         }
 
-        $this->afficherFormulaire($idSeance, [
+        $urlCanonique = url_formulaire_canonique('/admin/seances/' . $idSeance . '/modifier');
+        if ($urlCanonique !== null) {
+            Flight::redirect($urlCanonique);
+            return;
+        }
+        $cle = 'seance-modifier-' . $idSeance;
+        $etat = lire_etat_formulaire($cle);
+        $this->afficherFormulaire($idSeance, array_merge([
             'id_film' => (string) $seance['id_film'],
             'id_salle' => (string) $seance['id_salle'],
             'date_heure_debut' => (new DateTimeImmutable($seance['date_heure_debut']))->format('Y-m-d\TH:i'),
-        ]);
+        ], $etat['saisie']), $etat['erreurs'], $etat['jeton']);
     }
 
     public function modifier(int $idSeance): void
@@ -89,21 +108,30 @@ final class SeanceController
         $saisie = $this->lireSaisie();
         [$idFilm, $idSalle, $dateDebut, $erreurs] = $this->validerSaisie($saisie);
         if ($erreurs) {
-            $this->afficherFormulaire($idSeance, $saisie, $erreurs);
+            $cle = 'seance-modifier-' . $idSeance;
+            $jeton = enregistrer_etat_formulaire($cle, $saisie, $erreurs);
+            Flight::redirect(url_reprise_formulaire('/admin/seances/' . $idSeance . '/modifier', $jeton));
             return;
         }
 
         try {
             $this->seances->modifier($idSeance, $idFilm, $idSalle, $dateDebut);
         } catch (DomainException $exception) {
-            $this->afficherFormulaire($idSeance, $saisie, [$exception->getMessage()]);
+            $erreurs = ['general' => $exception->getMessage()];
+            $cle = 'seance-modifier-' . $idSeance;
+            $jeton = enregistrer_etat_formulaire($cle, $saisie, $erreurs);
+            Flight::redirect(url_reprise_formulaire('/admin/seances/' . $idSeance . '/modifier', $jeton));
             return;
         } catch (PDOException $exception) {
             error_log('Échec de modification de séance : ' . $exception->getMessage());
-            $this->afficherFormulaire($idSeance, $saisie, ['La séance n’a pas pu être modifiée. Réessaie.']);
+            $erreurs = ['general' => 'La séance n’a pas pu être modifiée. Réessaie.'];
+            $cle = 'seance-modifier-' . $idSeance;
+            $jeton = enregistrer_etat_formulaire($cle, $saisie, $erreurs);
+            Flight::redirect(url_reprise_formulaire('/admin/seances/' . $idSeance . '/modifier', $jeton));
             return;
         }
 
+        nettoyer_etat_formulaire('seance-modifier-' . $idSeance);
         flash('success', 'La séance a été modifiée.');
         Flight::redirect('/admin/seances');
     }
@@ -195,7 +223,7 @@ final class SeanceController
 
     /**
      * @param array<string, string> $saisie
-     * @return array{int, int, DateTimeImmutable|null, array<int, string>}
+     * @return array{int, int, DateTimeImmutable|null, array<string, string>}
      */
     private function validerSaisie(array $saisie): array
     {
@@ -203,10 +231,10 @@ final class SeanceController
         $idFilm = filter_var($saisie['id_film'], FILTER_VALIDATE_INT);
         $idSalle = filter_var($saisie['id_salle'], FILTER_VALIDATE_INT);
         if ($idFilm === false || $idFilm < 1) {
-            $erreurs[] = 'Sélectionne un film valide.';
+            $erreurs['id_film'] = 'Sélectionne un film valide.';
         }
         if ($idSalle === false || $idSalle < 1) {
-            $erreurs[] = 'Sélectionne une salle valide.';
+            $erreurs['id_salle'] = 'Sélectionne une salle valide.';
         }
 
         $dateDebut = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $saisie['date_heure_debut']);
@@ -216,10 +244,10 @@ final class SeanceController
             || ($erreursDate !== false && ($erreursDate['warning_count'] > 0 || $erreursDate['error_count'] > 0))
             || $dateDebut->format('Y-m-d\TH:i') !== $saisie['date_heure_debut']
         ) {
-            $erreurs[] = 'Saisis une date et une heure valides.';
+            $erreurs['date_heure_debut'] = 'Saisis une date et une heure valides.';
             $dateDebut = null;
         } elseif ($dateDebut <= new DateTimeImmutable()) {
-            $erreurs[] = 'La séance doit être programmée dans le futur.';
+            $erreurs['date_heure_debut'] = 'La séance doit être programmée dans le futur.';
         }
 
         return [(int) ($idFilm ?: 0), (int) ($idSalle ?: 0), $dateDebut, $erreurs];
@@ -227,9 +255,9 @@ final class SeanceController
 
     /**
      * @param array<string, string> $saisie
-     * @param array<int, string> $erreurs
+     * @param array<string, string> $erreurs
      */
-    private function afficher(array $saisie = [], array $erreurs = []): void
+    private function afficher(array $saisie = [], array $erreurs = [], ?string $jetonFormulaire = null): void
     {
         Flight::render('admin/seances/index', [
             'titre' => 'Gestion des séances',
@@ -238,15 +266,21 @@ final class SeanceController
             'seances' => $this->seances->listerPourAdministration(),
             'saisie' => $saisie,
             'erreurs' => $erreurs,
+            'jetonFormulaire' => $jetonFormulaire,
             'dateMin' => (new DateTimeImmutable('+1 minute'))->format('Y-m-d\TH:i'),
         ]);
     }
 
     /**
      * @param array<string, string> $saisie
-     * @param array<int, string> $erreurs
+     * @param array<string, string> $erreurs
      */
-    private function afficherFormulaire(int $idSeance, array $saisie, array $erreurs = []): void
+    private function afficherFormulaire(
+        int $idSeance,
+        array $saisie,
+        array $erreurs = [],
+        ?string $jetonFormulaire = null
+    ): void
     {
         Flight::render('admin/seances/formulaire', [
             'titre' => 'Modifier une séance',
@@ -255,6 +289,7 @@ final class SeanceController
             'salles' => $this->seances->listerSalles(),
             'saisie' => $saisie,
             'erreurs' => $erreurs,
+            'jetonFormulaire' => $jetonFormulaire,
             'dateMin' => (new DateTimeImmutable('+1 minute'))->format('Y-m-d\TH:i'),
         ]);
     }

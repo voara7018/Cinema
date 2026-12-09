@@ -31,6 +31,7 @@ foreach ($categories as $categorie) {
 
     <form id="reservation-form" method="post" action="/seances/<?= (int) $seance['id_seance'] ?>/reserver">
         <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
+        <?php if (!empty($jetonFormulaire)): ?><input type="hidden" name="_reprise" value="<?= e($jetonFormulaire) ?>"><?php endif; ?>
         <section class="reservation-card" aria-labelledby="ticket-heading">
             <h2 id="ticket-heading">1. Choisis tes billets</h2>
             <p>Le tarif dépend de l’âge du billet, pas de l’âge du titulaire du compte.</p>
@@ -49,10 +50,12 @@ foreach ($categories as $categorie) {
                     <label class="age-tariff">
                         <span class="age-tariff-title"><?= e(ucfirst(strtolower($categorie['nom_categorie']))) ?> <small>(<?= e($limiteAge) ?>)</small></span>
                         <strong><?= e(number_format((float) $categorie['prix'], 0, ',', ' ')) ?> MAD / billet</strong>
-                        <input type="number" name="quantites[<?= $idCategorie ?>]" min="0" max="<?= $capacite ?>" step="1" value="<?= e((string) $quantiteCategorie) ?>" data-ticket-quantity data-category-id="<?= $idCategorie ?>" data-category-name="<?= e(ucfirst(strtolower($categorie['nom_categorie']))) ?>" data-price="<?= e((string) $categorie['prix']) ?>" aria-label="Nombre de billets <?= e(strtolower($categorie['nom_categorie'])) ?>">
+                        <input type="number" name="quantites[<?= $idCategorie ?>]" min="0" max="<?= $capacite ?>" step="1" value="<?= e((string) $quantiteCategorie) ?>" data-ticket-quantity data-category-id="<?= $idCategorie ?>" data-category-name="<?= e(ucfirst(strtolower($categorie['nom_categorie']))) ?>" data-price="<?= e((string) $categorie['prix']) ?>" aria-label="Nombre de billets <?= e(strtolower($categorie['nom_categorie'])) ?>"
+                               <?= isset($erreurs['quantites']) ? 'aria-invalid="true" aria-describedby="quantites-erreur"' : '' ?>>
                     </label>
                 <?php endforeach; ?>
             </div>
+            <?php if (!empty($erreurs['quantites'])): ?><p class="erreur-champ" id="quantites-erreur" role="alert"><?= e($erreurs['quantites']) ?></p><?php endif; ?>
             <div class="reservation-totals" aria-live="polite">
                 <span>Billets : <strong id="ticket-count">0</strong></span>
                 <span>Total à payer : <strong id="reservation-total">0 MAD</strong></span>
@@ -86,6 +89,7 @@ foreach ($categories as $categorie) {
                                         data-seat-checkbox
                                         data-seat-label="<?= e($rangee . $siege['numero_siege']) ?>"
                                         aria-label="Siège <?= e($rangee . $siege['numero_siege']) ?><?= $indisponible ? ', occupé' : ', disponible' ?>"
+                                        <?= isset($erreurs['sieges']) ? 'aria-invalid="true" aria-describedby="sieges-erreur"' : '' ?>
                                         <?= $indisponible ? 'disabled' : '' ?>
                                         <?= $selectionne ? 'checked' : '' ?>
                                     >
@@ -101,6 +105,8 @@ foreach ($categories as $categorie) {
                 <?php endforeach; ?>
             </div>
             <p id="seat-selection-status" class="seat-selection-status" aria-live="polite">Choisis d’abord le nombre de billets.</p>
+            <?php if (!empty($erreurs['sieges'])): ?><p class="erreur-champ" id="sieges-erreur" role="alert"><?= e($erreurs['sieges']) ?></p><?php endif; ?>
+            <?php if (!empty($erreurs['general'])): ?><p class="erreur-champ" role="alert"><?= e($erreurs['general']) ?></p><?php endif; ?>
             <ul id="selected-seat-list" class="selected-seat-list" aria-live="polite"></ul>
         </section>
 
