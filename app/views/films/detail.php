@@ -7,6 +7,8 @@ $formatDuree = static function (int $minutes): string {
     return $heures > 0 ? sprintf('%dh%02d', $heures, $reste) : sprintf('%d min', $reste);
 };
 ?>
+
+<h1><?= htmlspecialchars($film['titre'], ENT_QUOTES, 'UTF-8') ?></h1>
 <a class="retour" href="/">← Retour aux films</a>
 <article class="film-detail">
     <div class="film-detail-poster">

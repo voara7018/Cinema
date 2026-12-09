@@ -13,6 +13,10 @@ use app\middlewares\SecurityHeadersMiddleware;
 use app\middlewares\VisiteurMiddleware;
 use flight\net\Router;
 
+        // fil ariane 
+
+
+
 /** @var Router $router */
 $router->group('', function (Router $router) {
     $router->group('', function () {
@@ -77,5 +81,9 @@ $router->group('', function (Router $router) {
         Flight::route('GET /reservations/@id:[0-9]+', [AdminReservationController::class, 'detail']);
         Flight::route('POST /reservations/@id:[0-9]+/annuler', [AdminReservationController::class, 'annuler']);
         Flight::route('POST /deconnexion', [AdminAuthController::class, 'deconnexion']);
+
+
+
+
     }, [AdminMiddleware::class]);
 }, [SecurityHeadersMiddleware::class]);

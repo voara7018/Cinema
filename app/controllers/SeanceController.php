@@ -102,6 +102,8 @@ final class SeanceController
             'film' => $film,
             'cspNonce' => $this->app->get('csp_nonce'),
         ]);
+
+
     }
 
     /**
