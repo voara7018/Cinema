@@ -13,7 +13,8 @@ CREATE TABLE utilisateur (
     telephone VARCHAR(20),
     id_role INT NOT NULL REFERENCES role(id_role),
     date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    actif BOOLEAN DEFAULT TRUE
+    actif BOOLEAN DEFAULT TRUE,
+    deleted_at TIMESTAMP NULL
 );
 
 CREATE TABLE film (
@@ -25,7 +26,8 @@ CREATE TABLE film (
     date_sortie DATE,
     affiche VARCHAR(255),
     date_ajout TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    date_expiration DATE
+    date_expiration DATE,
+    deleted_at TIMESTAMP NULL
 );
 
 CREATE TABLE genre (
@@ -57,7 +59,8 @@ CREATE TABLE seance (
     id_film INT NOT NULL REFERENCES film(id_film),
     id_salle INT NOT NULL REFERENCES salle(id_salle),
     date_heure_debut TIMESTAMP NOT NULL,
-    date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMP NULL
 );
 
 CREATE TABLE statut_seance (

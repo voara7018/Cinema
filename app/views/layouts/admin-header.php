@@ -16,6 +16,7 @@
             <a href="/admin/reservations">Réservations</a>
             <a href="/admin/clients">Clients</a>
             <a href="/admin/films">Films</a>
+            <a href="/admin/corbeille">Corbeille</a>
             <span><?= e($_SESSION['user']['username'] ?? '') ?></span>
             <form class="inline" method="post" action="/admin/deconnexion">
                 <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">

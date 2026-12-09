@@ -189,3 +189,94 @@ INSERT INTO film (
     'assets/img/13 Going On 30 (2004).jpeg',
     NULL
 );
+
+INSERT INTO film (
+    titre,
+    description,
+    realisateur,
+    genre,
+    duree,
+    date_sortie,
+    affiche,
+    date_expiration
+) VALUES
+(
+    'Beetlejuice Beetlejuice',
+    'La famille Deetz retourne à Winter River. Un portail vers l’au-delà est accidentellement ouvert et Beetlejuice revient semer le chaos.',
+    'Tim Burton',
+    'Comédie, Fantastique, Horreur',
+    105,
+    '2024-09-06',
+    'uploads/films/Beetlejuice Beetlejuice (2024).jpeg',
+    NULL
+),
+(
+    'Witching & Bitching',
+    'Deux braqueurs en fuite se retrouvent dans un village mystérieux peuplé de sorcières.',
+    'Álex de la Iglesia',
+    'Comédie, Fantastique, Horreur',
+    110,
+    '2013-09-27',
+    'uploads/films/Witching & Bitching (2013).jpeg',
+    NULL
+),
+(
+    'Spirited',
+    'Un esprit de Noël chargé de réformer un homme égoïste finit par remettre en question sa propre vie.',
+    'Sean Anders',
+    'Comédie, Fantastique, Musical',
+    127,
+    '2022-11-18',
+    'uploads/films/Spirited (2022).jpeg',
+    NULL
+),
+(
+    'Shallow Hal',
+    'Un homme superficiel tombe amoureux d’une femme après avoir appris à voir la beauté intérieure des personnes.',
+    'Peter Farrelly, Bobby Farrelly',
+    'Comédie, Romance',
+    114,
+    '2001-11-09',
+    'uploads/films/Shallow Hal (2001).jpeg',
+    NULL
+),
+(
+    'Moana 2',
+    'Moana entreprend un nouveau voyage à travers les océans pour répondre à l’appel de ses ancêtres.',
+    'David Derrick Jr., Jason Hand, Dana Ledoux Miller',
+    'Animation, Aventure, Famille',
+    100,
+    '2024-11-27',
+    'uploads/films/Moana 2 (2024).jpeg',
+    NULL
+),
+(
+    'Look Both Ways',
+    'Après l’université, la vie d’une jeune femme prend deux chemins différents selon le résultat d’un événement inattendu.',
+    'Wanuri Kahiu',
+    'Romance, Comédie, Drame',
+    111,
+    '2022-08-17',
+    'uploads/films/Look Both Ways (2022).jpeg',
+    NULL
+),
+(
+    'Barbie',
+    'Barbie quitte son monde parfait pour découvrir la réalité du monde humain et apprendre à mieux se connaître.',
+    'Greta Gerwig',
+    'Comédie, Fantastique, Aventure',
+    114,
+    '2023-07-21',
+    'uploads/films/Barbie (2023).jpeg',
+    NULL
+),
+(
+    '13 Going on 30',
+    'Une adolescente de 13 ans se réveille mystérieusement dans son corps de femme de 30 ans.',
+    'Gary Winick',
+    'Comédie, Romance, Fantastique',
+    98,
+    '2004-04-23',
+    'uploads/films/13 Going On 30 (2004).jpeg',
+    NULL
+);

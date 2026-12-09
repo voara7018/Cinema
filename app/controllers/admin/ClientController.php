@@ -2,7 +2,9 @@
 namespace app\controllers\admin;
 
 use app\models\UtilisateurModel;
+use DomainException;
 use Flight;
+use PDOException;
 
 class ClientController
 {
@@ -144,5 +146,58 @@ class ClientController
         self::modele()->changerActif($id, $nouvelEtat);
         flash('success', $nouvelEtat ? 'Compte client réactivé.' : 'Compte client désactivé.');
         Flight::redirect('/admin/clients/' . $id);
+    }
+
+    public static function supprimer(int $id): void {
+        if (!csrf_verifier()) {
+            flash('danger', 'Action non autorisée.');
+            Flight::redirect('/admin/clients');
+            return;
+        }
+
+        if (!self::modele()->supprimerLogiquementClient($id)) {
+            flash('danger', 'Client introuvable ou déjà dans la corbeille.');
+            Flight::redirect('/admin/clients');
+            return;
+        }
+        flash('success', 'Le client a été déplacé dans la corbeille et désactivé.');
+        Flight::redirect('/admin/clients');
+    }
+
+    public static function restaurer(int $id): void {
+        if (!csrf_verifier()) {
+            flash('danger', 'Action non autorisée.');
+            Flight::redirect('/admin/corbeille');
+            return;
+        }
+        if (!self::modele()->restaurerClient($id)) {
+            flash('danger', 'Client introuvable dans la corbeille.');
+            Flight::redirect('/admin/corbeille');
+            return;
+        }
+        flash('success', 'Le client a été restauré. Son compte reste désactivé.');
+        Flight::redirect('/admin/corbeille');
+    }
+
+    public static function supprimerDefinitivement(int $id): void {
+        if (!csrf_verifier()) {
+            flash('danger', 'Action non autorisée.');
+            Flight::redirect('/admin/corbeille');
+            return;
+        }
+        try {
+            self::modele()->supprimerDefinitivementClient($id);
+        } catch (DomainException $exception) {
+            flash('danger', $exception->getMessage());
+            Flight::redirect('/admin/corbeille');
+            return;
+        } catch (PDOException $exception) {
+            error_log('Échec de purge du client : ' . $exception->getMessage());
+            flash('danger', 'Le client n’a pas pu être supprimé définitivement.');
+            Flight::redirect('/admin/corbeille');
+            return;
+        }
+        flash('success', 'Le client a été supprimé définitivement.');
+        Flight::redirect('/admin/corbeille');
     }
 }

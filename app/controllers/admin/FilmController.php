@@ -5,6 +5,7 @@ namespace app\controllers\admin;
 
 use app\models\FilmModel;
 use DateTimeImmutable;
+use DomainException;
 use flight\Engine;
 use Flight;
 use PDOException;
@@ -142,15 +143,78 @@ final class FilmController
             return;
         }
 
-        if (!$this->films->supprimer($id)) {
-            flash('danger', 'Impossible de supprimer un film qui possède déjà des séances.');
+        try {
+            $supprime = $this->films->supprimer($id);
+        } catch (DomainException $exception) {
+            flash('danger', $exception->getMessage());
             Flight::redirect('/admin/films');
             return;
         }
 
-        $this->supprimerFichierAffiche($film['affiche']);
-        flash('success', 'Le film a été supprimé.');
+        if (!$supprime) {
+            flash('danger', 'Le film n’a pas pu être déplacé dans la corbeille.');
+            Flight::redirect('/admin/films');
+            return;
+        }
+
+        flash('success', 'Le film a été déplacé dans la corbeille. Son affiche est conservée.');
         Flight::redirect('/admin/films');
+    }
+
+    public function restaurer(int $id): void
+    {
+        if (!csrf_verifier()) {
+            flash('danger', 'Action non autorisée.');
+            Flight::redirect('/admin/corbeille');
+            return;
+        }
+        try {
+            if (!$this->films->restaurer($id)) {
+                flash('danger', 'Film introuvable dans la corbeille.');
+                Flight::redirect('/admin/corbeille');
+                return;
+            }
+        } catch (DomainException $exception) {
+            flash('danger', $exception->getMessage());
+            Flight::redirect('/admin/corbeille');
+            return;
+        }
+        flash('success', 'Le film a été restauré.');
+        Flight::redirect('/admin/corbeille');
+    }
+
+    public function supprimerDefinitivement(int $id): void
+    {
+        if (!csrf_verifier()) {
+            flash('danger', 'Action non autorisée.');
+            Flight::redirect('/admin/corbeille');
+            return;
+        }
+
+        $affiche = null;
+        foreach ($this->films->listerSupprimes() as $film) {
+            if ((int) $film['id_film'] === $id) {
+                $affiche = is_string($film['affiche']) ? $film['affiche'] : null;
+                break;
+            }
+        }
+
+        try {
+            $this->films->supprimerDefinitivement($id);
+        } catch (DomainException $exception) {
+            flash('danger', $exception->getMessage());
+            Flight::redirect('/admin/corbeille');
+            return;
+        } catch (PDOException $exception) {
+            error_log('Échec de purge du film : ' . $exception->getMessage());
+            flash('danger', 'Le film n’a pas pu être supprimé définitivement.');
+            Flight::redirect('/admin/corbeille');
+            return;
+        }
+
+        $this->supprimerFichierAffiche($affiche);
+        flash('success', 'Le film a été supprimé définitivement.');
+        Flight::redirect('/admin/corbeille');
     }
 
     /**

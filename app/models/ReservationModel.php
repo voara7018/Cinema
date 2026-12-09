@@ -53,6 +53,8 @@ JOIN salle sa ON sa.id_salle = s.id_salle
 JOIN derniers_statuts ds ON ds.id_seance = s.id_seance
 JOIN statut_seance ss ON ss.id_statut = ds.id_statut
 WHERE s.id_seance = :id_seance
+  AND s.deleted_at IS NULL
+  AND f.deleted_at IS NULL
   AND ss.nom_statut = 'PROGRAMMEE'
   AND s.date_heure_debut > datetime('now', 'localtime')
   AND (f.date_expiration IS NULL OR f.date_expiration >= date('now', 'localtime'))
