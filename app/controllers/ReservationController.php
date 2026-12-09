@@ -41,6 +41,12 @@ final class ReservationController
             return;
         }
 
+        $urlCanonique = url_formulaire_canonique('/seances/' . $idSeance . '/reserver');
+        if ($urlCanonique !== null) {
+            Flight::redirect($urlCanonique);
+            return;
+        }
+
         try {
             $donnees = $this->reservations->donneesFormulaire($idSeance);
         } catch (DomainException $exception) {
@@ -48,12 +54,14 @@ final class ReservationController
             return;
         }
 
+        $etat = lire_etat_formulaire('reservation-' . $idSeance);
         $this->app->render('reservations/formulaire', [
             'titre' => 'Réserver une séance',
             'donnees' => $donnees,
-            'erreurs' => [],
-            'quantites' => [],
-            'siegesChoisis' => [],
+            'erreurs' => $etat['erreurs'],
+            'quantites' => $etat['saisie']['quantites'] ?? [],
+            'siegesChoisis' => $etat['saisie']['siegesChoisis'] ?? [],
+            'jetonFormulaire' => $etat['jeton'],
             'cspNonce' => $this->app->get('csp_nonce'),
         ]);
     }
@@ -75,7 +83,7 @@ final class ReservationController
         $erreurs = [];
 
         if (!is_array($quantites) || !is_array($siegesChoisis)) {
-            $erreurs[] = 'Les données du formulaire sont invalides.';
+            $erreurs['general'] = 'Les données du formulaire sont invalides.';
             $quantites = [];
             $siegesChoisis = [];
         } else {
@@ -88,32 +96,39 @@ final class ReservationController
                     $quantites,
                     $siegesChoisis
                 );
+                nettoyer_etat_formulaire('reservation-' . $idSeance);
                 Flight::redirect('/reservations/' . $idReservation);
                 return;
             } catch (DomainException $exception) {
-                $erreurs[] = $exception->getMessage();
+                $message = $exception->getMessage();
+                if (
+                    strpos($message, 'billet') !== false
+                    || strpos($message, 'tarif') !== false
+                    || strpos($message, 'âge') !== false
+                    || strpos($message, 'catégories') !== false
+                ) {
+                    $erreurs['quantites'] = $message;
+                } elseif (
+                    strpos($message, 'siège') !== false
+                    || strpos($message, 'sièges') !== false
+                    || strpos($message, 'capacité') !== false
+                ) {
+                    $erreurs['sieges'] = $message;
+                } else {
+                    $erreurs['general'] = $message;
+                }
             } catch (PDOException $exception) {
                 error_log('Échec de création de réservation : ' . $exception->getMessage());
-                $erreurs[] = 'La réservation n’a pas pu être enregistrée. Actualise la page et réessaie.';
+                $erreurs['general'] = 'La réservation n’a pas pu être enregistrée. Actualise la page et réessaie.';
             }
         }
 
-        try {
-            $donnees = $this->reservations->donneesFormulaire($idSeance);
-        } catch (DomainException $exception) {
-            flash('danger', $exception->getMessage());
-            Flight::redirect('/');
-            return;
-        }
-
-        $this->app->render('reservations/formulaire', [
-            'titre' => 'Réserver une séance',
-            'donnees' => $donnees,
-            'erreurs' => $erreurs,
+        $saisieConservee = [
             'quantites' => $quantites,
-            'siegesChoisis' => $siegesChoisis,
-            'cspNonce' => $this->app->get('csp_nonce'),
-        ]);
+            'siegesChoisis' => is_array($siegesChoisis) ? array_values(array_filter($siegesChoisis, 'is_scalar')) : [],
+        ];
+        $jeton = enregistrer_etat_formulaire('reservation-' . $idSeance, $saisieConservee, $erreurs);
+        Flight::redirect(url_reprise_formulaire('/seances/' . $idSeance . '/reserver', $jeton));
     }
 
     public function confirmation(int $idReservation): void

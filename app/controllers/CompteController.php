@@ -37,7 +37,25 @@ final class CompteController
             return;
         }
 
-        $this->afficher($utilisateur);
+        $urlCanonique = url_formulaire_canonique(
+            '/compte',
+            ['_reprise_profil', '_reprise_mot_de_passe']
+        );
+        if ($urlCanonique !== null) {
+            Flight::redirect($urlCanonique);
+            return;
+        }
+
+        $etatProfil = lire_etat_formulaire('compte-profil', '_reprise_profil');
+        $etatMotDePasse = lire_etat_formulaire('compte-mot-de-passe', '_reprise_mot_de_passe');
+        $this->afficher(
+            $utilisateur,
+            $etatProfil['erreurs'],
+            $etatMotDePasse['erreurs'],
+            $etatProfil['saisie'],
+            $etatProfil['jeton'],
+            $etatMotDePasse['jeton']
+        );
     }
 
     public function modifier(): void
@@ -68,27 +86,40 @@ final class CompteController
         }
 
         if ($erreursProfil !== []) {
-            $this->afficher($utilisateur, $erreursProfil, [], ['username' => $username, 'email' => $email]);
+            $saisieProfil = ['username' => $username, 'email' => $email];
+            $jeton = enregistrer_etat_formulaire(
+                'compte-profil',
+                $saisieProfil,
+                $erreursProfil
+            );
+            Flight::redirect(url_reprise_formulaire('/compte', $jeton, '_reprise_profil'));
             return;
         }
 
         try {
             if (!$utilisateurs->modifierProfilClient($id, $username, $email)) {
-                $this->afficher($utilisateur, ['general' => 'Le profil n’a pas pu être enregistré. Réessaie.'], [], [
-                    'username' => $username,
-                    'email' => $email
-                ]);
+                $erreursProfil = ['general' => 'Le profil n’a pas pu être enregistré. Réessaie.'];
+                $jeton = enregistrer_etat_formulaire(
+                    'compte-profil',
+                    ['username' => $username, 'email' => $email],
+                    $erreursProfil
+                );
+                Flight::redirect(url_reprise_formulaire('/compte', $jeton, '_reprise_profil'));
                 return;
             }
         } catch (PDOException $exception) {
             error_log('Échec de modification du profil visiteur : ' . $exception->getMessage());
-            $this->afficher($utilisateur, ['general' => 'Le profil n’a pas pu être enregistré. Vérifie les informations et réessaie.'], [], [
-                'username' => $username,
-                'email' => $email
-            ]);
+            $erreursProfil = ['general' => 'Le profil n’a pas pu être enregistré. Vérifie les informations et réessaie.'];
+            $jeton = enregistrer_etat_formulaire(
+                'compte-profil',
+                ['username' => $username, 'email' => $email],
+                $erreursProfil
+            );
+            Flight::redirect(url_reprise_formulaire('/compte', $jeton, '_reprise_profil'));
             return;
         }
 
+        nettoyer_etat_formulaire('compte-profil');
         $_SESSION['user']['username'] = $username;
         $_SESSION['user']['email'] = $email;
         flash('success', 'Ton profil a été mis à jour.');
@@ -129,21 +160,39 @@ final class CompteController
         }
 
         if ($erreursMotDePasse !== []) {
-            $this->afficher($utilisateur, [], $erreursMotDePasse);
+            $jeton = enregistrer_etat_formulaire(
+                'compte-mot-de-passe',
+                [],
+                $erreursMotDePasse
+            );
+            Flight::redirect(url_reprise_formulaire('/compte', $jeton, '_reprise_mot_de_passe'));
             return;
         }
 
         try {
             if (!$utilisateurs->modifierMotDePasseClient($id, password_hash($nouveauMotDePasse, PASSWORD_DEFAULT))) {
-                $this->afficher($utilisateur, [], ['general' => 'Le mot de passe n’a pas pu être modifié. Réessaie.']);
+                $erreursMotDePasse = ['general' => 'Le mot de passe n’a pas pu être modifié. Réessaie.'];
+                $jeton = enregistrer_etat_formulaire(
+                    'compte-mot-de-passe',
+                    [],
+                    $erreursMotDePasse
+                );
+                Flight::redirect(url_reprise_formulaire('/compte', $jeton, '_reprise_mot_de_passe'));
                 return;
             }
         } catch (PDOException $exception) {
             error_log('Échec de modification du mot de passe visiteur : ' . $exception->getMessage());
-            $this->afficher($utilisateur, [], ['general' => 'Le mot de passe n’a pas pu être modifié. Réessaie.']);
+            $erreursMotDePasse = ['general' => 'Le mot de passe n’a pas pu être modifié. Réessaie.'];
+            $jeton = enregistrer_etat_formulaire(
+                'compte-mot-de-passe',
+                [],
+                $erreursMotDePasse
+            );
+            Flight::redirect(url_reprise_formulaire('/compte', $jeton, '_reprise_mot_de_passe'));
             return;
         }
 
+        nettoyer_etat_formulaire('compte-mot-de-passe');
         session_regenerate_id(true);
         flash('success', 'Ton mot de passe a été modifié.');
         Flight::redirect('/compte');
@@ -153,7 +202,9 @@ final class CompteController
         array $utilisateur,
         array $erreursProfil = [],
         array $erreursMotDePasse = [],
-        array $saisieProfil = []
+        array $saisieProfil = [],
+        ?string $jetonProfil = null,
+        ?string $jetonMotDePasse = null
     ): void {
         Flight::render('compte/index', [
             'titre' => 'Mon compte',
@@ -161,6 +212,8 @@ final class CompteController
             'erreursProfil' => $erreursProfil,
             'erreursMotDePasse' => $erreursMotDePasse,
             'saisieProfil' => $saisieProfil,
+            'jetonProfil' => $jetonProfil,
+            'jetonMotDePasse' => $jetonMotDePasse,
         ]);
     }
 

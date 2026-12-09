@@ -10,6 +10,7 @@
         <?php endif; ?>
         <form method="post" action="/compte/modifier">
             <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
+            <?php if (!empty($jetonProfil)): ?><input type="hidden" name="_reprise_profil" value="<?= e($jetonProfil) ?>"><?php endif; ?>
             <label for="username">Nom d’utilisateur</label>
             <input id="username" name="username" required minlength="3" maxlength="100"
                    value="<?= e($saisieProfil['username'] ?? $utilisateur['username']) ?>"
@@ -38,6 +39,7 @@
         <?php endif; ?>
         <form method="post" action="/compte/mot-de-passe">
             <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
+            <?php if (!empty($jetonMotDePasse)): ?><input type="hidden" name="_reprise_mot_de_passe" value="<?= e($jetonMotDePasse) ?>"><?php endif; ?>
             <label for="mot-de-passe-actuel">Ancien mot de passe</label>
             <input id="mot-de-passe-actuel" type="password" name="mot_de_passe_actuel" required
                    autocomplete="current-password"
