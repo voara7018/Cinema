@@ -50,6 +50,8 @@ class AuthController
         Flight::render('auth/connexion', ['titre' => 'Connexion visiteur', 'type' => 'visiteur']);
     }
 
+   
+
     public static function connexion(): void {
         if (!csrf_verifier()) {
             flash('danger', 'Formulaire expiré. Réessaie.');
