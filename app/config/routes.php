@@ -1,6 +1,7 @@
 <?php
 use app\controllers\AuthController;
 use app\controllers\CompteController;
+use app\controllers\PasswordResetController;
 use app\controllers\ReservationController;
 use app\controllers\SeanceController;
 use app\controllers\admin\AuthController as AdminAuthController;
@@ -34,6 +35,10 @@ $router->group('', function (Router $router) {
         Flight::route('GET /compte', [CompteController::class, 'index']);
         Flight::route('POST /compte/modifier', [CompteController::class, 'modifier']);
         Flight::route('POST /compte/mot-de-passe', [CompteController::class, 'changerMotDePasse']);
+        Flight::route('GET /mot-de-passe-oublie', [PasswordResetController::class, 'formulaireDemande']);
+        Flight::route('POST /mot-de-passe-oublie', [PasswordResetController::class, 'demander']);
+        Flight::route('GET /reinitialiser-mot-de-passe', [PasswordResetController::class, 'formulaireReinitialisation']);
+        Flight::route('POST /reinitialiser-mot-de-passe', [PasswordResetController::class, 'reinitialiser']);
         Flight::route('GET /films/@id:[0-9]+', function (int $id) {
             (new SeanceController(Flight::app()))->detailFilm($id);
         });

@@ -82,3 +82,10 @@ Ne l’exécutez pas si ces trois colonnes sont déjà présentes.
 - `vendor/` — dépendances PHP installées par Composer.
 - `schema.sql` — création des tables SQLite.
 
+
+## mot de passe oublie comment ça marche 
+
+1. dans la racine du projet `CINEMA_RESET_MAIL_MODE=simulated composer start`
+2. Ouvre http://localhost:8000/connexion, clique sur Mot de passe oublié ?
+3. `ls -lt /tmp/cineplex-reset-email-*` dans un terminale clique sur le lien exemple `/tmp/cineplex-reset-email-Rmr3R2`
+   
