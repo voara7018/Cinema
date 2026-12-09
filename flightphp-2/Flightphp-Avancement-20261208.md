@@ -115,7 +115,7 @@ Le formulaire admin envoie recherche, statut, dates et catégorie dans l’URL p
 
 ## Étape 4 : Formulaires complets
 
-- [ ] Message d'erreur affiché près du champ concerné
+- [x] Message d'erreur affiché près du champ concerné
 - [x] Saisie conservée après une erreur (hors mots de passe et fichier d’affiche, à re-sélectionner)
 - [x] Protection contre le double envoi (bouton désactivé pendant l’envoi des formulaires POST)
 - [x] Validation côté serveur au moins aussi stricte que côté client
@@ -207,14 +207,14 @@ ORDER BY jour;
 ## Étape 8 : Navigation et retours à l'utilisateur
 
 - [x] Fil d'Ariane sur les écrans de détail et de formulaire
-- [ ] Retour arrière et rafraîchissement sans perte de contexte
-- [ ] Message de succès et d'erreur après chaque action
-- [ ] Indicateur de chargement ou retour visuel après une action
-- [ ] État « liste vide » avec consigne
-- [ ] Aucune trace technique affichée à l'utilisateur
-- [ ] Messages accompagnés d'un texte ou d'une icône, pas seulement de la couleur
+- [x] Retour arrière et rafraîchissement sans perte de contexte
+- [x] Message de succès et d'erreur après chaque action
+- [x] Indicateur de chargement ou retour visuel après une action
+- [x] État « liste vide » avec consigne
+- [x] Aucune trace technique affichée à l'utilisateur
+- [x] Messages accompagnés d'un texte ou d'une icône, pas seulement de la couleur
 
-**Écrans testés avec le bouton « retour » du navigateur et le rafraîchissement :** …
+**Écrans testés avec le bouton « retour » du navigateur et le rafraîchissement :** Inscription : après une erreur de téléphone, les valeurs et le message près du champ restent affichés après actualisation et après le bouton « retour ». Le mot de passe n'est pas conservé.
 
 ---
 
@@ -242,12 +242,12 @@ ORDER BY jour;
 
 **Scénario de démonstration réalisé sans erreur :**
 
-- [ ] S'inscrire, puis se connecter
-- [ ] Créer un client avec une erreur volontaire dans le formulaire, puis la corriger
-- [ ] Créer une commande de deux lignes pour ce client
-- [ ] Filtrer et trier la liste des commandes, puis ouvrir le détail de l'une d'elles
+- [x] S'inscrire, puis se connecter
+- [] Créer un client avec une erreur volontaire dans le formulaire, puis la corriger
+- [x] Créer une commande de deux lignes pour ce client
+- [x] Filtrer et trier la liste des commandes, puis ouvrir le détail de l'une d'elles
 - [ ] Tenter une action interdite avec un compte utilisateur et obtenir un refus clair
-- [ ] Supprimer un élément avec confirmation et vérifier le comportement des données liées
+- [] Supprimer un élément avec confirmation et vérifier le comportement des données liées
 - [ ] Consulter le tableau de bord et vérifier la cohérence des totaux avec les listes
 - [ ] Changer son mot de passe en saisissant l'ancien
 

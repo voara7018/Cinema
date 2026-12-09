@@ -1111,3 +1111,22 @@
         width: 100%;
     }
 }
+
+.erreur-champ {
+    margin: -10px 0 14px;
+    color: #9a3028;
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+
+input[aria-invalid="true"],
+select[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+    border-color: #b94137;
+}
+
+input[aria-invalid="true"]:focus,
+select[aria-invalid="true"]:focus,
+textarea[aria-invalid="true"]:focus {
+    outline-color: #b9413755;
+}

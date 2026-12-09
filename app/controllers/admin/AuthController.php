@@ -8,7 +8,18 @@ final class AuthController
 {
     public static function connexionForm(): void
     {
-        Flight::render('admin/auth/connexion', ['titre' => 'Connexion administrateur']);
+        $urlCanonique = url_formulaire_canonique('/admin/connexion');
+        if ($urlCanonique !== null) {
+            Flight::redirect($urlCanonique);
+            return;
+        }
+        $etat = lire_etat_formulaire('connexion-admin');
+        Flight::render('admin/auth/connexion', [
+            'titre' => 'Connexion administrateur',
+            'saisie' => $etat['saisie'],
+            'erreurs' => $etat['erreurs'],
+            'jetonFormulaire' => $etat['jeton'],
+        ]);
     }
 
     public static function connexion(): void
@@ -31,12 +42,13 @@ final class AuthController
             || (int) $user['id_role'] !== 2
             || !password_verify($password, $user['mot_de_passe'])
         ) {
-            garder_saisie(['email']);
-            flash('danger', 'Identifiants incorrects ou accès non autorisé.');
-            Flight::redirect('/admin/connexion');
+            $erreurs = ['general' => 'Identifiants incorrects ou accès non autorisé.'];
+            $jeton = enregistrer_etat_formulaire('connexion-admin', ['email' => $email], $erreurs);
+            Flight::redirect(url_reprise_formulaire('/admin/connexion', $jeton));
             return;
         }
 
+        nettoyer_etat_formulaire('connexion-admin');
         nettoyer_saisie();
         session_regenerate_id(true);
         $_SESSION['user'] = [

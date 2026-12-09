@@ -30,7 +30,18 @@ class ClientController
     }
 
     public static function ajouterForm(): void {
-        Flight::render('admin/clients/ajouter', ['titre' => 'Ajouter un client']);
+        $urlCanonique = url_formulaire_canonique('/admin/clients/ajouter');
+        if ($urlCanonique !== null) {
+            Flight::redirect($urlCanonique);
+            return;
+        }
+        $etat = lire_etat_formulaire('client-ajouter');
+        Flight::render('admin/clients/ajouter', [
+            'titre' => 'Ajouter un client',
+            'saisie' => $etat['saisie'],
+            'erreurs' => $etat['erreurs'],
+            'jetonFormulaire' => $etat['jeton'],
+        ]);
     }
 
     public static function ajouter(): void {
@@ -44,26 +55,21 @@ class ClientController
         $telephone = trim(self::postString('telephone'));
         $password = self::postString('mot_de_passe');
         $erreurs = [];
-        if (strlen($username) < 3 || strlen($username) > 100) $erreurs[] = 'Le nom doit contenir entre 3 et 100 caractères.';
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150) $erreurs[] = 'Adresse e-mail invalide.';
-        if (strlen($password) < 8 || strlen($password) > 72) $erreurs[] = 'Le mot de passe doit contenir entre 8 et 72 caractères.';
-        if ($telephone !== '' && !preg_match('/^[0-9+(). -]{6,20}$/', $telephone)) $erreurs[] = 'Numéro de téléphone invalide.';
-        if (self::modele()->emailExiste($email)) $erreurs[] = 'Cette adresse e-mail est déjà utilisée.';
-        if (self::modele()->usernameExiste($username)) $erreurs[] = 'Ce nom est déjà utilisé.';
+        if (strlen($username) < 3 || strlen($username) > 100) $erreurs['username'] = 'Le nom doit contenir entre 3 et 100 caractères.';
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150) $erreurs['email'] = 'Adresse e-mail invalide.';
+        if (strlen($password) < 8 || strlen($password) > 72) $erreurs['mot_de_passe'] = 'Le mot de passe doit contenir entre 8 et 72 caractères.';
+        if ($telephone !== '' && !preg_match('/^[0-9+(). -]{6,20}$/', $telephone)) $erreurs['telephone'] = 'Numéro de téléphone invalide.';
+        if (!isset($erreurs['email']) && self::modele()->emailExiste($email)) $erreurs['email'] = 'Cette adresse e-mail est déjà utilisée.';
+        if (!isset($erreurs['username']) && self::modele()->usernameExiste($username)) $erreurs['username'] = 'Ce nom est déjà utilisé.';
 
         if ($erreurs) {
-            Flight::render('admin/clients/ajouter', [
-                'titre' => 'Ajouter un client',
-                'erreurs' => $erreurs,
-                'saisie' => [
-                    'username' => $username,
-                    'email' => $email,
-                    'telephone' => $telephone,
-                ],
-            ]);
+            $saisie = ['username' => $username, 'email' => $email, 'telephone' => $telephone];
+            $jeton = enregistrer_etat_formulaire('client-ajouter', $saisie, $erreurs);
+            Flight::redirect(url_reprise_formulaire('/admin/clients/ajouter', $jeton));
             return;
         }
         self::modele()->creerClient($username, $email, password_hash($password, PASSWORD_DEFAULT), $telephone ?: null);
+        nettoyer_etat_formulaire('client-ajouter');
         flash('success', 'Le client a été ajouté.');
         Flight::redirect('/admin/clients');
     }
@@ -83,7 +89,18 @@ class ClientController
             Flight::halt(404, 'Client introuvable.');
             return;
         }
-        Flight::render('admin/clients/formulaire', ['titre' => 'Modifier un client', 'client' => $client]);
+        $urlCanonique = url_formulaire_canonique('/admin/clients/' . $id . '/modifier');
+        if ($urlCanonique !== null) {
+            Flight::redirect($urlCanonique);
+            return;
+        }
+        $etat = lire_etat_formulaire('client-modifier-' . $id);
+        Flight::render('admin/clients/formulaire', [
+            'titre' => 'Modifier un client',
+            'client' => array_merge($client, $etat['saisie']),
+            'erreurs' => $etat['erreurs'],
+            'jetonFormulaire' => $etat['jeton'],
+        ]);
     }
 
     public static function modifier(int $id): void {
@@ -102,26 +119,22 @@ class ClientController
         $email = strtolower(trim(self::postString('email')));
         $telephone = trim(self::postString('telephone'));
         $erreurs = [];
-        if (strlen($username) < 3 || strlen($username) > 100) $erreurs[] = 'Le nom doit contenir entre 3 et 100 caractères.';
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150) $erreurs[] = 'Adresse e-mail invalide.';
-        if ($telephone !== '' && !preg_match('/^[0-9+(). -]{6,20}$/', $telephone)) $erreurs[] = 'Numéro de téléphone invalide.';
-        if (self::modele()->emailExiste($email, $id)) $erreurs[] = 'Cette adresse e-mail est déjà utilisée.';
-        if (self::modele()->usernameExiste($username, $id)) $erreurs[] = 'Ce nom est déjà utilisé.';
+        if (strlen($username) < 3 || strlen($username) > 100) $erreurs['username'] = 'Le nom doit contenir entre 3 et 100 caractères.';
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150) $erreurs['email'] = 'Adresse e-mail invalide.';
+        if ($telephone !== '' && !preg_match('/^[0-9+(). -]{6,20}$/', $telephone)) $erreurs['telephone'] = 'Numéro de téléphone invalide.';
+        if (!isset($erreurs['email']) && self::modele()->emailExiste($email, $id)) $erreurs['email'] = 'Cette adresse e-mail est déjà utilisée.';
+        if (!isset($erreurs['username']) && self::modele()->usernameExiste($username, $id)) $erreurs['username'] = 'Ce nom est déjà utilisé.';
 
         if ($erreurs) {
-            Flight::render('admin/clients/formulaire', [
-                'titre' => 'Modifier un client',
-                'client' => array_merge($client, [
-                    'username' => $username,
-                    'email' => $email,
-                    'telephone' => $telephone,
-                ]),
-                'erreurs' => $erreurs,
-            ]);
+            $saisie = ['username' => $username, 'email' => $email, 'telephone' => $telephone];
+            $cle = 'client-modifier-' . $id;
+            $jeton = enregistrer_etat_formulaire($cle, $saisie, $erreurs);
+            Flight::redirect(url_reprise_formulaire('/admin/clients/' . $id . '/modifier', $jeton));
             return;
         }
 
         self::modele()->modifierClient($id, $username, $email, $telephone ?: null);
+        nettoyer_etat_formulaire('client-modifier-' . $id);
         flash('success', 'Les informations du client ont été modifiées.');
         Flight::redirect('/admin/clients/' . $id);
     }

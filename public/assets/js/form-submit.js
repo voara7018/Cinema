@@ -1,3 +1,17 @@
+window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) {
+        return;
+    }
+
+    const marqueurs = new URLSearchParams(window.location.search);
+    const repriseFormulaire = [...marqueurs.entries()].some(([nom, valeur]) =>
+        nom.startsWith('_reprise') && valeur === '1'
+    );
+    if (repriseFormulaire) {
+        window.location.reload();
+    }
+});
+
 document.addEventListener('submit', (event) => {
     const form = event.target;
     if (!(form instanceof HTMLFormElement) || form.method.toLowerCase() !== 'post' || event.defaultPrevented) {
