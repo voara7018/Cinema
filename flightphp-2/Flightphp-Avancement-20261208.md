@@ -151,28 +151,54 @@ Les mots de passe ne sont jamais réaffichés après une erreur. Les valeurs d�
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
 | Commandes du jour | [x] | 8déc | 4106 |
-| Chiffre d'affaires | [ ] | … | … |
-| Commandes en attente | [ ] | … | … |
-| Choix de la période | [ ] | … | … |
-| Graphique d'évolution adapté à la donnée | [ ] | … | … |
-| Totaux identiques à ceux des listes | [ ] | … | … |
+| Commandes du jour | [x] | 9déc | 4244 |
+| Chiffre d'affaires | [x] | 9déc | 4244 |
+| Commandes en attente | [x] | 9déc | 4244 |
+| Choix de la période | [x] | 9déc | 4244 |
+| Graphique d'évolution adapté à la donnée | [x] | 9déc | 4244 |
+| Totaux identiques à ceux des listes | [x] | 9déc | 4244 |
 
 **Type de graphique choisi et justification :** …
+Diagramme en barres: parce que une courbe pourrait montrer la continuité entre deux jours qui n'existe pas, et ferait disparaître les jours sans vente
 
 **Requête SQL principale du tableau de bord (à coller) :**
 
 ```sql
-…
+WITH derniers_statuts AS (
+    SELECT id_reservation, nom_statut
+    FROM (
+        SELECT h.id_reservation,
+               sr.nom_statut,
+               ROW_NUMBER() OVER (
+                   PARTITION BY h.id_reservation
+                   ORDER BY h.date_modification DESC, h.id_historique DESC
+               ) AS rang
+        FROM historique_statut_reservation h
+        INNER JOIN statut_reservation sr ON sr.id_statut = h.id_statut
+    )
+    WHERE rang = 1
+)
+SELECT date(r.date_reservation) AS jour,
+       COUNT(DISTINCT r.id_reservation) AS commandes,
+       COALESCE(SUM(t.prix), 0) AS chiffre_affaires
+FROM reservation r
+LEFT JOIN derniers_statuts ds ON ds.id_reservation = r.id_reservation
+LEFT JOIN billet b ON b.id_reservation = r.id_reservation
+LEFT JOIN tarif t ON t.id_tarif = b.id_tarif
+WHERE date(r.date_reservation) BETWEEN :debut AND :fin
+  AND COALESCE(ds.nom_statut, 'EN_ATTENTE') <> 'ANNULEE'
+GROUP BY jour
+ORDER BY jour;
 ```
 
 ---
 
 ## Étape 7 : Profil et paramètres
 
-- [ ] Modification du nom et de l'e-mail
-- [ ] Changement de mot de passe avec saisie de l'ancien
-- [ ] Aucun champ « rôle » accepté dans une requête de profil
-- [ ] Test réalisé pour vérifier que le rôle ne peut pas être modifié depuis le profil
+- [X] Modification du nom et de l'e-mail
+- [X] Changement de mot de passe avec saisie de l'ancien
+- [X] Aucun champ « rôle » accepté dans une requête de profil
+- [X] Test réalisé pour vérifier que le rôle ne peut pas être modifié depuis le profil
 
 **Résultat du test :** …
 
@@ -180,7 +206,7 @@ Les mots de passe ne sont jamais réaffichés après une erreur. Les valeurs d�
 
 ## Étape 8 : Navigation et retours à l'utilisateur
 
-- [ ] Fil d'Ariane sur les écrans de détail et de formulaire
+- [x] Fil d'Ariane sur les écrans de détail et de formulaire
 - [ ] Retour arrière et rafraîchissement sans perte de contexte
 - [ ] Message de succès et d'erreur après chaque action
 - [ ] Indicateur de chargement ou retour visuel après une action
@@ -208,11 +234,11 @@ Les mots de passe ne sont jamais réaffichés après une erreur. Les valeurs d�
 
 ## Étape 10 : Jalon final et démonstration
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` à jour (installation, lancement, comptes de démonstration)
-- [ ] `schema.sql` et `seed.sql` à jour
+- [x] Dépôt Git propre, avec un historique de commits lisible
+- [x] `README` à jour (installation, lancement, comptes de démonstration)
+- [x] `schema.sql` et `seed.sql` à jour
 - [ ] Maquettes et charte ajoutées au dépôt
-- [ ] Note de recherche complète, sources incluses
+- [X] Note de recherche complète, sources incluses
 
 **Scénario de démonstration réalisé sans erreur :**
 
