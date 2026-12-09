@@ -26,8 +26,11 @@
             <a href="/admin/connexion">Connexion admin</a>
         <?php endif; ?>
     </nav>
+
+
 </header>
 <main class="conteneur">
+<?php require __DIR__ . '/breadcrumbs.php'; ?>
 <?php if (!empty($_SESSION['flash'])): $message = $_SESSION['flash']; unset($_SESSION['flash']); ?>
     <div class="alerte <?= e($message['type']) ?>"><?= e($message['message']) ?></div>
 <?php endif; ?>
