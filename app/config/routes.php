@@ -1,5 +1,6 @@
 <?php
 use app\controllers\AuthController;
+use app\controllers\CompteController;
 use app\controllers\ReservationController;
 use app\controllers\SeanceController;
 use app\controllers\admin\AuthController as AdminAuthController;
@@ -29,6 +30,9 @@ $router->group('', function (Router $router) {
         Flight::route('GET /connexion', [AuthController::class, 'connexionForm']);
         Flight::route('POST /connexion', [AuthController::class, 'connexion']);
         Flight::route('POST /deconnexion', [AuthController::class, 'deconnexion']);
+        Flight::route('GET /compte', [CompteController::class, 'index']);
+        Flight::route('POST /compte/modifier', [CompteController::class, 'modifier']);
+        Flight::route('POST /compte/mot-de-passe', [CompteController::class, 'changerMotDePasse']);
         Flight::route('GET /films/@id:[0-9]+', function (int $id) {
             (new SeanceController(Flight::app()))->detailFilm($id);
         });

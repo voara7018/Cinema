@@ -1,0 +1,171 @@
+<?php
+declare(strict_types=1);
+
+namespace app\controllers;
+
+use app\models\UtilisateurModel;
+use Flight;
+use PDOException;
+
+final class CompteController
+{
+    private function modele(): UtilisateurModel
+    {
+        return new UtilisateurModel(Flight::db());
+    }
+
+    private function verifierVisiteur(): bool
+    {
+        if (empty($_SESSION['user']) || (int) ($_SESSION['user']['role'] ?? 0) !== 1) {
+            flash('danger', 'Connecte-toi avec un compte visiteur pour accéder à ton compte.');
+            Flight::redirect('/connexion');
+            return false;
+        }
+
+        return true;
+    }
+
+    public function index(): void
+    {
+        if (!$this->verifierVisiteur()) {
+            return;
+        }
+
+        $utilisateur = $this->modele()->trouverParId((int) $_SESSION['user']['id']);
+        if (!$utilisateur || (int) $utilisateur['id_role'] !== 1) {
+            Flight::halt(404, 'Compte introuvable.');
+            return;
+        }
+
+        $this->afficher($utilisateur);
+    }
+
+    public function modifier(): void
+    {
+        if (!$this->verifierVisiteur()) {
+            return;
+        }
+
+        $utilisateurs = $this->modele();
+        $id = (int) $_SESSION['user']['id'];
+        $utilisateur = $utilisateurs->trouverParId($id);
+        if (!$utilisateur || (int) $utilisateur['id_role'] !== 1) {
+            Flight::halt(404, 'Compte introuvable.');
+            return;
+        }
+
+        $username = trim($this->postString('username'));
+        $email = strtolower(trim($this->postString('email')));
+        $erreursProfil = [];
+
+        if (!csrf_verifier()) {
+            $erreursProfil['general'] = 'Formulaire expiré. Réessaie.';
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150) {
+            $erreursProfil['email'] = 'Adresse e-mail invalide.';
+        } elseif ($utilisateurs->emailExiste($email, $id)) {
+            $erreursProfil['email'] = 'Cette adresse e-mail est déjà utilisée.';
+        }
+
+        if ($erreursProfil !== []) {
+            $this->afficher($utilisateur, $erreursProfil, [], ['username' => $username, 'email' => $email]);
+            return;
+        }
+
+        try {
+            if (!$utilisateurs->modifierProfilClient($id, $username, $email)) {
+                $this->afficher($utilisateur, ['general' => 'Le profil n’a pas pu être enregistré. Réessaie.'], [], [
+                    'username' => $username,
+                    'email' => $email
+                ]);
+                return;
+            }
+        } catch (PDOException $exception) {
+            error_log('Échec de modification du profil visiteur : ' . $exception->getMessage());
+            $this->afficher($utilisateur, ['general' => 'Le profil n’a pas pu être enregistré. Vérifie les informations et réessaie.'], [], [
+                'username' => $username,
+                'email' => $email
+            ]);
+            return;
+        }
+
+        $_SESSION['user']['username'] = $username;
+        $_SESSION['user']['email'] = $email;
+        flash('success', 'Ton profil a été mis à jour.');
+        Flight::redirect('/compte');
+    }
+
+    public function changerMotDePasse(): void
+    {
+        if (!$this->verifierVisiteur()) {
+            return;
+        }
+
+        $utilisateurs = $this->modele();
+        $id = (int) $_SESSION['user']['id'];
+        $utilisateur = $utilisateurs->trouverParId($id);
+        if (!$utilisateur || (int) $utilisateur['id_role'] !== 1) {
+            Flight::halt(404, 'Compte introuvable.');
+            return;
+        }
+
+        $motDePasseActuel = $this->postString('mot_de_passe_actuel');
+        $nouveauMotDePasse = $this->postString('nouveau_mot_de_passe');
+        $confirmation = $this->postString('confirmation_mot_de_passe');
+        $erreursMotDePasse = [];
+
+        if (!csrf_verifier()) {
+            $erreursMotDePasse['general'] = 'Formulaire expiré. Réessaie.';
+        }
+        $hashActuel = $utilisateurs->trouverMotDePasseClient($id);
+        if ($hashActuel === false || !password_verify($motDePasseActuel, $hashActuel)) {
+            $erreursMotDePasse['mot_de_passe_actuel'] = 'mot de passe est incorrect.';
+        }
+        if (strlen($nouveauMotDePasse) < 6) {
+            $erreursMotDePasse['nouveau_mot_de_passe'] = 'Le nouveau mot de passe doit plus 6 caractères.';
+        }
+        if ($confirmation !== $nouveauMotDePasse) {
+            $erreursMotDePasse['confirmation_mot_de_passe'] = 'La confirmation ne correspond pas au nouveau mot de passe.';
+        }
+
+        if ($erreursMotDePasse !== []) {
+            $this->afficher($utilisateur, [], $erreursMotDePasse);
+            return;
+        }
+
+        try {
+            if (!$utilisateurs->modifierMotDePasseClient($id, password_hash($nouveauMotDePasse, PASSWORD_DEFAULT))) {
+                $this->afficher($utilisateur, [], ['general' => 'Le mot de passe n’a pas pu être modifié. Réessaie.']);
+                return;
+            }
+        } catch (PDOException $exception) {
+            error_log('Échec de modification du mot de passe visiteur : ' . $exception->getMessage());
+            $this->afficher($utilisateur, [], ['general' => 'Le mot de passe n’a pas pu être modifié. Réessaie.']);
+            return;
+        }
+
+        session_regenerate_id(true);
+        flash('success', 'Ton mot de passe a été modifié.');
+        Flight::redirect('/compte');
+    }
+
+    private function afficher(
+        array $utilisateur,
+        array $erreursProfil = [],
+        array $erreursMotDePasse = [],
+        array $saisieProfil = []
+    ): void {
+        Flight::render('compte/index', [
+            'titre' => 'Mon compte',
+            'utilisateur' => $utilisateur,
+            'erreursProfil' => $erreursProfil,
+            'erreursMotDePasse' => $erreursMotDePasse,
+            'saisieProfil' => $saisieProfil,
+        ]);
+    }
+
+    private function postString(string $key): string
+    {
+        return is_string($_POST[$key] ?? null) ? $_POST[$key] : '';
+    }
+}

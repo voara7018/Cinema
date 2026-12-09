@@ -13,6 +13,7 @@
         <?php if (!empty($_SESSION['user']) && (int) ($_SESSION['user']['role'] ?? 0) === 1): ?>
             <a href="/">Séances et réservation</a>
             <a href="/reservations">Mes réservations / tickets</a>
+            <a href="/compte">Mon compte</a>
             <span><?= e($_SESSION['user']['username'] ?? '') ?></span>
             <form class="inline" method="post" action="/deconnexion">
                 <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
