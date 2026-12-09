@@ -106,6 +106,8 @@ $ticketUrl = '/reservations/' . (int) $reservation['id_reservation'] . '/ticket'
             </button>
         </aside>
     </article>
+    <p class="ticket-download-status" data-ticket-status role="status" aria-live="polite" hidden></p>
+    <a href="<?= e($ticketUrl) ?>" data-ticket-download hidden>Télécharger le ticket PDF</a>
 </section>
 <script src="/assets/js/ticket.js" nonce="<?= e($cspNonce ?? '') ?>" defer></script>
 <?php require __DIR__ . '/../layouts/footer.php'; ?>
