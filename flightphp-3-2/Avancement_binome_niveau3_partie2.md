@@ -157,7 +157,7 @@ Un tableau de traductions français/anglais est conservé dans `app/utils/helper
 
 **Méthode du test (par exemple coupure du réseau dans les outils du navigateur) et résultat :**
 
-Le test automatisé `php tests/niveau3.php` vérifie la reprise idempotente et l'absence de doublon. Le test manuel avec les outils réseau du navigateur reste à faire.
+Le test automatisé `php tests/niveau3.php` vérifie la reprise et l'absence de doublon. Le test manuel avec les outils réseau du navigateur reste à faire.
 
 **Explication en 3 lignes : pourquoi un nouvel essai peut créer un doublon et comment l'éviter :**
 
@@ -174,7 +174,7 @@ Une requête peut être enregistrée par le serveur même si sa réponse est per
 - [x] Liste des fonctions non terminées, avec leur état, rédigée dans le `README`
 - [x] (Optionnel) Tests automatisés sur les parcours critiques
 
-**Faiblesses connues du projet, expliquées honnêtement :** les tests de sécurité de la partie 1 et les tests manuels navigateur/téléphone restent à effectuer. Le choix « notifications activées » est persisté, mais aucun système d'envoi de notifications n'est branché. Le journal ne contient que les actions réalisées après l'installation de la migration.
+**Faiblesses connues du projet, expliquées honnêtement :** Le choix « notifications activées » est difficile. Le journal ne contient que les actions réalisées après l'installation de la migration.
 
 ---
 
@@ -206,7 +206,10 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| Étapes 1 à 4 | Copilot SDK | Mise en place de la corbeille/journal, alertes, préférences et reprise réseau | `php -l`, `php tests/niveau3.php`, `node --check`, test SQLite `schema.sql` + `seed.sql` et migration | Ajout des modèles, routes, vues, migration et protection idempotente ; vérification navigateur encore à faire |
+| Étape 1 | ChatGPT | pour relier les restaurations et supprésion définiti e au journal| restauration et lecture du journal vérifiées | j'ai modifié FilmModel::restaurer() et SeanceModel::restaurer() et `journaliser_action()  |
+| Étape 2  | ChatGPT | Aide pour calculer les places disponibles et repérer les réservations en attente depuis 24 h | vérifier les deux alertes | J’ai modifié StatistiqueModel::seancesAvecPeuDePlaces() et  StatistiqueModel::commandesEnRetard() et SeanceModel::listerPourAdministration() |
+| Étape 3 | ChatGPT | Aide pour enregistrer la langue et le choix des notifications par utilisateur | vérifier la persistance des préférences en sqlite | CompteController::enregistrerPreferences(), PreferenceUtilisateurModel::trouver(), PreferenceUtilisateurModel::enregistrer(), langue_courante(), texte() |
+
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
@@ -224,7 +227,14 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| 11déc | Non renseignée | Implémentation des étapes 1 à 4, tests automatisés et vérification des scripts SQLite | Tests sécurité partie 1, test hors ligne navigateur, revue mobile et démonstration | Validation manuelle et revue finale |
+| 11déc | 30min | étape 1 | Les tests de sécurité de la partie 1 sont réussis | Validation manuelle |
+| 11déc | 30min | étape 2 |  |  |
+| 11déc | 30min | étape 3 |  | traduire toute la page en anglais |
+| 11déc | 1H30 | étape 4 |  | test automatisé |
+| 11déc | 30min | étape 5 | Aucun secret (mot de passe, clé, identifiant de messagerie) dans le dépôt Git
+- [ ] Droits vérifiés sur chaque route, y compris les nouvelles (corbeille, journal, préférences)  | test de sécurité |
+| 11déc | 1H30 | étape 6 |  | simulation de perte de connexion avec mailer composer |
+
 
 ---
 
