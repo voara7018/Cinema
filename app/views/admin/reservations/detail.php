@@ -23,6 +23,26 @@ $billets = $detail['billets'];
 </section>
 
 <section>
+    <h2>Historique des statuts</h2>
+    <div class="tableau-wrap">
+        <table>
+            <thead><tr><th>Date</th><th>Statut</th><th>Modifié par</th><th>Motif</th></tr></thead>
+            <tbody>
+                <?php foreach ($detail['historique'] as $evenement): ?>
+                    <tr>
+                        <td><?= e((new DateTimeImmutable($evenement['date_modification']))->format('d/m/Y H:i')) ?></td>
+                        <td><?= e($evenement['nom_statut']) ?></td>
+                        <td><?= e($evenement['modifie_par'] ?? 'Système') ?></td>
+                        <td><?= e($evenement['motif'] ?? '') ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                <?php if (!$detail['historique']): ?><tr><td colspan="4" class="vide">Aucun changement enregistré.</td></tr><?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section>
     <h2>Billets associés</h2>
     <div class="tableau-wrap">
         <table>

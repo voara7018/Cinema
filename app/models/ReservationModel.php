@@ -148,142 +148,38 @@ SQL);
         ];
     }
 
-    public function creerReservation(int $idUtilisateur, int $idSeance, array $quantites, array $siegesChoisis): int {
+    public function creerReservation(
+        int $idUtilisateur,
+        int $idSeance,
+        array $quantites,
+        array $siegesChoisis,
+        ?string $cleIdempotence = null
+    ): int {
         if (!$this->db->beginTransaction()) {
             throw new DomainException('Impossible de démarrer la réservation. Réessaie.');
         }
 
         try {
+            if ($cleIdempotence !== null) {
+                $idExistante = $this->trouverReservationIdempotente($idUtilisateur, $cleIdempotence);
+                if ($idExistante !== null) {
+                    $this->db->commit();
+                    return $idExistante;
+                }
+            }
+
             $seance = $this->trouverSeanceProgrammee($idSeance);
             if (!$seance) {
                 throw new DomainException('Cette séance n’est plus disponible.');
             }
 
             $categories = $this->trouverCategoriesTarifees();
-            $quantitesValidees = [];
-            $nombreBillets = 0;
-            $total = 0.0;
-            foreach ($categories as $categorie) {
-                $idCategorie = (int) $categorie['id_categorie'];
-                $valeur = $quantites[$idCategorie] ?? '0';
-                if (!is_scalar($valeur) || filter_var((string) $valeur, FILTER_VALIDATE_INT) === false) {
-                    throw new DomainException('Indique un nombre entier de billets pour chaque âge.');
-                }
+            $quantitesValidees = $this->validerQuantites($quantites, $categories);
+            $nombreBillets = array_sum($quantitesValidees);
+            $siegesIds = $this->validerSieges($siegesChoisis, $nombreBillets, $idSeance, (int) $seance['id_salle']);
 
-                $quantite = (int) $valeur;
-                if ($quantite < 0) {
-                    throw new DomainException('Le nombre de billets ne peut pas être négatif.');
-                }
-
-                $quantitesValidees[$idCategorie] = $quantite;
-                $nombreBillets += $quantite;
-                $total += $quantite * (float) $categorie['prix'];
-            }
-
-            if (array_diff(array_map('strval', array_keys($quantites)), array_map(
-                static fn (array $category): string => (string) $category['id_categorie'],
-                $categories
-            ))) {
-                throw new DomainException('Les catégories de billets envoyées ne sont pas valides.');
-            }
-
-            if ($nombreBillets < 1) {
-                throw new DomainException('Choisis au moins un billet.');
-            }
-
-            if (count($siegesChoisis) !== $nombreBillets) {
-                throw new DomainException('Le nombre de sièges choisis doit correspondre au nombre de billets.');
-            }
-
-            $siegesIds = [];
-            foreach ($siegesChoisis as $idSiege) {
-                if (!is_scalar($idSiege) || filter_var((string) $idSiege, FILTER_VALIDATE_INT) === false) {
-                    throw new DomainException('Un des sièges sélectionnés est invalide.');
-                }
-                $siegesIds[] = (int) $idSiege;
-            }
-            if (count(array_unique($siegesIds)) !== count($siegesIds)) {
-                throw new DomainException('Un même siège ne peut pas être sélectionné plusieurs fois.');
-            }
-
-            $siegesDisponibles = $this->trouverSieges($idSeance, (int) $seance['id_salle']);
-            $siegesDisponiblesIds = [];
-            foreach ($siegesDisponibles as $siege) {
-                if (!(int) $siege['occupe']) {
-                    $siegesDisponiblesIds[] = (int) $siege['id_siege'];
-                }
-            }
-            if (array_diff($siegesIds, $siegesDisponiblesIds)) {
-                throw new DomainException('Un siège choisi vient d’être réservé. Actualise la page et réessaie.');
-            }
-
-            $capacite = count($siegesDisponibles);
-            if ($nombreBillets > $capacite) {
-                throw new DomainException('Le nombre de billets dépasse la capacité de cette salle.');
-            }
-
-            $reference = 'RES-' . strtoupper(bin2hex(random_bytes(6)));
-            $stmtReservation = $this->db->prepare(
-                'INSERT INTO reservation (reference, id_utilisateur) VALUES (:reference, :id_utilisateur)'
-            );
-            $stmtReservation->execute([
-                'reference' => $reference,
-                'id_utilisateur' => $idUtilisateur,
-            ]);
-            $idReservation = (int) $this->db->lastInsertId();
-
-            $stmtStatut = $this->db->prepare("SELECT id_statut FROM statut_reservation WHERE nom_statut = 'EN_ATTENTE'");
-            $stmtStatut->execute();
-            $idStatut = $stmtStatut->fetchColumn();
-            if ($idStatut === false) {
-                throw new DomainException('Le statut initial des réservations n’est pas configuré.');
-            }
-
-            $stmtHistorique = $this->db->prepare(
-                'INSERT INTO historique_statut_reservation (id_reservation, id_statut, modifie_par) '
-                . 'VALUES (:id_reservation, :id_statut, :modifie_par)'
-            );
-            $stmtHistorique->execute([
-                'id_reservation' => $idReservation,
-                'id_statut' => (int) $idStatut,
-                'modifie_par' => $idUtilisateur,
-            ]);
-
-            $billets = [];
-            foreach ($categories as $categorie) {
-                $idCategorie = (int) $categorie['id_categorie'];
-                for ($i = 0; $i < $quantitesValidees[$idCategorie]; $i++) {
-                    $billets[] = $categorie;
-                }
-            }
-
-            $sqlBillet = $this->supportsPriceSnapshots
-                ? <<<'SQL'
-INSERT INTO billet (
-    id_reservation, id_seance, id_siege, id_tarif, prix_unitaire, code_billet
-)
-VALUES (
-    :id_reservation, :id_seance, :id_siege, :id_tarif, :prix_unitaire, :code_billet
-)
-SQL
-                : <<<'SQL'
-INSERT INTO billet (id_reservation, id_seance, id_siege, id_tarif, code_billet)
-VALUES (:id_reservation, :id_seance, :id_siege, :id_tarif, :code_billet)
-SQL;
-            $stmtBillet = $this->db->prepare($sqlBillet);
-            foreach ($siegesIds as $index => $idSiege) {
-                $billet = [
-                    'id_reservation' => $idReservation,
-                    'id_seance' => $idSeance,
-                    'id_siege' => $idSiege,
-                    'id_tarif' => (int) $billets[$index]['id_tarif'],
-                    'code_billet' => 'BIL-' . strtoupper(bin2hex(random_bytes(8))),
-                ];
-                if ($this->supportsPriceSnapshots) {
-                    $billet['prix_unitaire'] = (float) $billets[$index]['prix'];
-                }
-                $stmtBillet->execute($billet);
-            }
+            $idReservation = $this->insererReservation($idUtilisateur, $cleIdempotence);
+            $this->insererBillets($idReservation, $idSeance, $siegesIds, $this->billetsAPlacer($categories, $quantitesValidees));
 
             $this->db->commit();
             return $idReservation;
@@ -292,6 +188,196 @@ SQL;
                 $this->db->rollBack();
             }
             throw $exception;
+        }
+    }
+
+    /**
+     * Retourne la réservation déjà créée avec cette clé (double envoi du formulaire), sinon null.
+     */
+    private function trouverReservationIdempotente(int $idUtilisateur, string $cleIdempotence): ?int
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id_reservation FROM reservation
+             WHERE cle_idempotence = :cle_idempotence
+               AND id_utilisateur = :id_utilisateur'
+        );
+        $stmt->execute([
+            'cle_idempotence' => $cleIdempotence,
+            'id_utilisateur' => $idUtilisateur,
+        ]);
+        $id = $stmt->fetchColumn();
+
+        return $id === false ? null : (int) $id;
+    }
+
+    /**
+     * Contrôle le nombre de billets par catégorie et renvoie [id_categorie => quantité].
+     *
+     * @param array<int|string, mixed> $quantites
+     * @param array<int, array<string, mixed>> $categories
+     * @return array<int, int>
+     */
+    private function validerQuantites(array $quantites, array $categories): array
+    {
+        $quantitesValidees = [];
+        foreach ($categories as $categorie) {
+            $idCategorie = (int) $categorie['id_categorie'];
+            $valeur = $quantites[$idCategorie] ?? '0';
+            if (!is_scalar($valeur) || filter_var((string) $valeur, FILTER_VALIDATE_INT) === false) {
+                throw new DomainException('Indique un nombre entier de billets pour chaque âge.');
+            }
+
+            $quantite = (int) $valeur;
+            if ($quantite < 0) {
+                throw new DomainException('Le nombre de billets ne peut pas être négatif.');
+            }
+            $quantitesValidees[$idCategorie] = $quantite;
+        }
+
+        $idsConnus = array_map(static fn (array $category): string => (string) $category['id_categorie'], $categories);
+        if (array_diff(array_map('strval', array_keys($quantites)), $idsConnus)) {
+            throw new DomainException('Les catégories de billets envoyées ne sont pas valides.');
+        }
+
+        if (array_sum($quantitesValidees) < 1) {
+            throw new DomainException('Choisis au moins un billet.');
+        }
+
+        return $quantitesValidees;
+    }
+
+    /**
+     * Contrôle les sièges choisis (nombre, validité, doublons, disponibilité, capacité)
+     * et renvoie leurs identifiants.
+     *
+     * @param array<int, mixed> $siegesChoisis
+     * @return array<int, int>
+     */
+    private function validerSieges(array $siegesChoisis, int $nombreBillets, int $idSeance, int $idSalle): array
+    {
+        if (count($siegesChoisis) !== $nombreBillets) {
+            throw new DomainException('Le nombre de sièges choisis doit correspondre au nombre de billets.');
+        }
+
+        $siegesIds = [];
+        foreach ($siegesChoisis as $idSiege) {
+            if (!is_scalar($idSiege) || filter_var((string) $idSiege, FILTER_VALIDATE_INT) === false) {
+                throw new DomainException('Un des sièges sélectionnés est invalide.');
+            }
+            $siegesIds[] = (int) $idSiege;
+        }
+        if (count(array_unique($siegesIds)) !== count($siegesIds)) {
+            throw new DomainException('Un même siège ne peut pas être sélectionné plusieurs fois.');
+        }
+
+        $siegesSalle = $this->trouverSieges($idSeance, $idSalle);
+        $siegesLibres = [];
+        foreach ($siegesSalle as $siege) {
+            if (!(int) $siege['occupe']) {
+                $siegesLibres[] = (int) $siege['id_siege'];
+            }
+        }
+        if (array_diff($siegesIds, $siegesLibres)) {
+            throw new DomainException('Un siège choisi vient d’être réservé. Actualise la page et réessaie.');
+        }
+
+        if ($nombreBillets > count($siegesSalle)) {
+            throw new DomainException('Le nombre de billets dépasse la capacité de cette salle.');
+        }
+
+        return $siegesIds;
+    }
+
+    /**
+     * Crée la réservation et son premier statut (EN_ATTENTE). Renvoie son identifiant.
+     */
+    private function insererReservation(int $idUtilisateur, ?string $cleIdempotence): int
+    {
+        $reference = 'RES-' . strtoupper(bin2hex(random_bytes(6)));
+        $this->db->prepare(
+            'INSERT INTO reservation (reference, id_utilisateur, cle_idempotence)
+             VALUES (:reference, :id_utilisateur, :cle_idempotence)'
+        )->execute([
+            'reference' => $reference,
+            'id_utilisateur' => $idUtilisateur,
+            'cle_idempotence' => $cleIdempotence,
+        ]);
+        $idReservation = (int) $this->db->lastInsertId();
+
+        $stmtStatut = $this->db->prepare("SELECT id_statut FROM statut_reservation WHERE nom_statut = 'EN_ATTENTE'");
+        $stmtStatut->execute();
+        $idStatut = $stmtStatut->fetchColumn();
+        if ($idStatut === false) {
+            throw new DomainException('Le statut initial des réservations n’est pas configuré.');
+        }
+
+        $this->db->prepare(
+            'INSERT INTO historique_statut_reservation (id_reservation, id_statut, modifie_par)
+             VALUES (:id_reservation, :id_statut, :modifie_par)'
+        )->execute([
+            'id_reservation' => $idReservation,
+            'id_statut' => (int) $idStatut,
+            'modifie_par' => $idUtilisateur,
+        ]);
+
+        return $idReservation;
+    }
+
+    /**
+     * Liste les billets à créer, un par siège, dans l'ordre des catégories (enfant, adulte, senior).
+     *
+     * @param array<int, array<string, mixed>> $categories
+     * @param array<int, int> $quantitesValidees
+     * @return array<int, array<string, mixed>>
+     */
+    private function billetsAPlacer(array $categories, array $quantitesValidees): array
+    {
+        $billets = [];
+        foreach ($categories as $categorie) {
+            $idCategorie = (int) $categorie['id_categorie'];
+            for ($i = 0; $i < $quantitesValidees[$idCategorie]; $i++) {
+                $billets[] = $categorie;
+            }
+        }
+
+        return $billets;
+    }
+
+    /**
+     * Crée un billet par siège. Le prix est figé au moment de l'achat si la colonne existe.
+     *
+     * @param array<int, int> $siegesIds
+     * @param array<int, array<string, mixed>> $billetsAPlacer
+     */
+    private function insererBillets(int $idReservation, int $idSeance, array $siegesIds, array $billetsAPlacer): void
+    {
+        $sqlBillet = $this->supportsPriceSnapshots
+            ? <<<'SQL'
+INSERT INTO billet (
+    id_reservation, id_seance, id_siege, id_tarif, prix_unitaire, code_billet
+)
+VALUES (
+    :id_reservation, :id_seance, :id_siege, :id_tarif, :prix_unitaire, :code_billet
+)
+SQL
+            : <<<'SQL'
+INSERT INTO billet (id_reservation, id_seance, id_siege, id_tarif, code_billet)
+VALUES (:id_reservation, :id_seance, :id_siege, :id_tarif, :code_billet)
+SQL;
+        $stmtBillet = $this->db->prepare($sqlBillet);
+
+        foreach ($siegesIds as $index => $idSiege) {
+            $billet = [
+                'id_reservation' => $idReservation,
+                'id_seance' => $idSeance,
+                'id_siege' => $idSiege,
+                'id_tarif' => (int) $billetsAPlacer[$index]['id_tarif'],
+                'code_billet' => 'BIL-' . strtoupper(bin2hex(random_bytes(8))),
+            ];
+            if ($this->supportsPriceSnapshots) {
+                $billet['prix_unitaire'] = (float) $billetsAPlacer[$index]['prix'];
+            }
+            $stmtBillet->execute($billet);
         }
     }
 
@@ -542,7 +628,13 @@ SQL);
      * @param array<string, string> $filtres
      * @return array<int, array<string, mixed>>
      */
-    public function listerToutesLesReservations(array $filtres): array
+    /**
+     * Construit les conditions SQL de la liste admin à partir des filtres saisis.
+     *
+     * @param array<string, mixed> $filtres
+     * @return array{0: array<int, string>, 1: array<string, mixed>}
+     */
+    private function conditionsListeAdmin(array $filtres): array
     {
         $conditions = [];
         $parametres = [];
@@ -575,6 +667,10 @@ SQL);
             $conditions[] = "COALESCE(sr.nom_statut, 'EN_ATTENTE') = :statut";
             $parametres['statut'] = $statut;
         }
+        if (!empty($filtres['en_retard'])) {
+            $conditions[] = "datetime(r.date_reservation) <= datetime('now', '-24 hours')";
+            $conditions[] = "COALESCE(sr.nom_statut, 'EN_ATTENTE') = 'EN_ATTENTE'";
+        }
 
         $dateDebut = $filtres['date_debut'] ?? '';
         if ($dateDebut !== '') {
@@ -600,7 +696,15 @@ SQL);
             $parametres['id_categorie'] = (int) $idCategorie;
         }
 
-        $ordre = match ($filtres['tri'] ?? 'date_desc') {
+        return [$conditions, $parametres];
+    }
+
+    /**
+     * Renvoie la clause ORDER BY correspondant au tri demandé.
+     */
+    private function ordreListeAdmin(mixed $tri): string
+    {
+        return match ($tri) {
             'date_asc' => 'r.date_reservation ASC, r.id_reservation ASC',
             'client' => 'u.username COLLATE NOCASE ASC, r.id_reservation DESC',
             'total_asc' => 'total ASC, r.id_reservation DESC',
@@ -608,6 +712,12 @@ SQL);
             'statut' => 'statut COLLATE NOCASE ASC, r.id_reservation DESC',
             default => 'r.date_reservation DESC, r.id_reservation DESC',
         };
+    }
+
+    public function listerToutesLesReservations(array $filtres): array
+    {
+        [$conditions, $parametres] = $this->conditionsListeAdmin($filtres);
+        $ordre = $this->ordreListeAdmin($filtres['tri'] ?? 'date_desc');
         $where = $conditions ? implode(' AND ', $conditions) : '1 = 1';
         $prixBillet = $this->supportsPriceSnapshots
             ? 'COALESCE(b.prix_unitaire, t.prix)'
@@ -698,9 +808,20 @@ SQL);
         $billetsStmt->execute(['id_reservation' => $idReservation]);
         $billets = $billetsStmt->fetchAll(PDO::FETCH_ASSOC);
 
+        $historiqueStmt = $this->db->prepare(<<<'SQL'
+SELECT sr.nom_statut, h.date_modification, h.motif, u.username AS modifie_par
+FROM historique_statut_reservation h
+JOIN statut_reservation sr ON sr.id_statut = h.id_statut
+LEFT JOIN utilisateur u ON u.id_utilisateur = h.modifie_par
+WHERE h.id_reservation = :id_reservation
+ORDER BY h.date_modification DESC, h.id_historique DESC
+SQL);
+        $historiqueStmt->execute(['id_reservation' => $idReservation]);
+
         return [
             'reservation' => $reservation,
             'billets' => $billets,
+            'historique' => $historiqueStmt->fetchAll(PDO::FETCH_ASSOC),
             'total' => array_sum(array_map(
                 static fn (array $billet): float => (float) $billet['prix'],
                 $billets

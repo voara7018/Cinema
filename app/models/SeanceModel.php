@@ -136,10 +136,34 @@ SQL;
     }
 
   
-    public function listerPourAdministration(): array
+    public function listerPourAdministration(bool $placesBasses = false): array
     {
+        $filtrePlacesBasses = $placesBasses
+            ? "AND ((SELECT COUNT(*) FROM siege sie WHERE sie.id_salle = s.id_salle)
+                 - (SELECT COUNT(*) FROM billet b
+                    JOIN reservation r ON r.id_reservation = b.id_reservation
+                    WHERE b.id_seance = s.id_seance
+                      AND COALESCE((
+                          SELECT sr.nom_statut
+                          FROM historique_statut_reservation h
+                          JOIN statut_reservation sr ON sr.id_statut = h.id_statut
+                          WHERE h.id_reservation = r.id_reservation
+                          ORDER BY h.date_modification DESC, h.id_historique DESC LIMIT 1
+                      ), 'EN_ATTENTE') <> 'ANNULEE')) <= 5"
+            : '';
         $stmt = $this->db->query(
             "SELECT s.id_seance, s.id_film, s.id_salle, f.titre, sa.nom_salle, s.date_heure_debut,
+                    (SELECT COUNT(*) FROM siege sie WHERE sie.id_salle = s.id_salle)
+                    - (SELECT COUNT(*) FROM billet b
+                       JOIN reservation r ON r.id_reservation = b.id_reservation
+                       WHERE b.id_seance = s.id_seance
+                         AND COALESCE((
+                             SELECT sr.nom_statut
+                             FROM historique_statut_reservation h
+                             JOIN statut_reservation sr ON sr.id_statut = h.id_statut
+                             WHERE h.id_reservation = r.id_reservation
+                             ORDER BY h.date_modification DESC, h.id_historique DESC LIMIT 1
+                         ), 'EN_ATTENTE') <> 'ANNULEE') AS places_disponibles,
                     EXISTS (
                         SELECT 1 FROM billet b WHERE b.id_seance = s.id_seance
                     ) AS a_billets,
@@ -155,6 +179,16 @@ SQL;
              INNER JOIN film f ON f.id_film = s.id_film
              INNER JOIN salle sa ON sa.id_salle = s.id_salle
              WHERE s.deleted_at IS NULL
+               AND s.date_heure_debut > datetime('now', 'localtime')
+               AND (
+                    SELECT ss.nom_statut
+                    FROM historique_statut_seance hss
+                    JOIN statut_seance ss ON ss.id_statut = hss.id_statut
+                    WHERE hss.id_seance = s.id_seance
+                    ORDER BY hss.date_modification DESC, hss.id_historique DESC
+                    LIMIT 1
+               ) = 'PROGRAMMEE'
+               {$filtrePlacesBasses}
              ORDER BY datetime(s.date_heure_debut) DESC, s.id_seance DESC"
         );
 

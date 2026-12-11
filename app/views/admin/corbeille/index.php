@@ -3,7 +3,6 @@
     <div>
         <p class="sur-titre">ADMINISTRATION</p>
         <h1>Corbeille</h1>
-        <p>Les éléments supprimés restent masqués du site. La purge définitive est bloquée si des données liées doivent être conservées.</p>
     </div>
 </div>
 
@@ -27,7 +26,7 @@
                         <form method="post" action="/admin/seances/<?= (int) $seance['id_seance'] ?>/purger"
                               onsubmit="return confirm('Supprimer définitivement cette séance ?');">
                             <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
-                            <button class="lien-action danger-texte" type="submit">Purger</button>
+                            <button class="lien-action danger-texte" type="submit">Supprimer définitivement</button>
                         </form>
                     <?php endif; ?>
                 </td>
@@ -57,7 +56,7 @@
                         <form method="post" action="/admin/films/<?= (int) $film['id_film'] ?>/purger"
                               onsubmit="return confirm('Supprimer définitivement ce film et son affiche ?');">
                             <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
-                            <button class="lien-action danger-texte" type="submit">Purger</button>
+                            <button class="lien-action danger-texte" type="submit">Supprimer définitivement</button>
                         </form>
                     <?php endif; ?>
                 </td>
@@ -88,7 +87,7 @@
                         <form method="post" action="/admin/clients/<?= (int) $client['id_utilisateur'] ?>/purger"
                               onsubmit="return confirm('Supprimer définitivement ce client ?');">
                             <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
-                            <button class="lien-action danger-texte" type="submit">Purger</button>
+                            <button class="lien-action danger-texte" type="submit">Supprimer définitivement</button>
                         </form>
                     <?php endif; ?>
                 </td>

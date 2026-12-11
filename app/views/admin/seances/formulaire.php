@@ -7,11 +7,7 @@ $idSeance = (int) $idSeance;
     <p class="sur-titre">ADMINISTRATION</p>
     <h1>Modifier une séance</h1>
     <p>Les séances ayant des billets réservés ne peuvent pas être modifiées afin de préserver les tickets existants.</p>
-    <?php if (!empty($erreurs)): ?>
-        <div class="alerte danger" role="alert">
-            <ul><?php foreach ($erreurs as $erreur): ?><li><?= e($erreur) ?></li><?php endforeach; ?></ul>
-        </div>
-    <?php endif; ?>
+    <?php require __DIR__ . '/../../partials/erreurs_generales.php'; ?>
 
     <form method="post" action="/admin/seances/<?= $idSeance ?>/modifier">
         <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">

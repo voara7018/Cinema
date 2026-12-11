@@ -2,6 +2,7 @@
 namespace app\controllers;
 
 use app\models\UtilisateurModel;
+use app\models\PreferenceUtilisateurModel;
 use Flight;
 
 class AuthController
@@ -38,12 +39,7 @@ class AuthController
         $password = self::postString('mot_de_passe');
         $erreurs = [];
 
-        if (strlen($username) < 3 || strlen($username) > 100) $erreurs['username'] = 'Le nom doit contenir entre 3 et 100 caractères.';
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150) $erreurs['email'] = 'Adresse e-mail invalide.';
-        if (strlen($password) < 8 || strlen($password) > 72) $erreurs['mot_de_passe'] = 'Le mot de passe doit contenir entre 8 et 72 caractères.';
-        if ($telephone !== '' && !preg_match('/^[0-9+(). -]{6,20}$/', $telephone)) $erreurs['telephone'] = 'Numéro de téléphone invalide.';
-        if (!isset($erreurs['email']) && self::modele()->emailExiste($email)) $erreurs['email'] = 'Cette adresse e-mail est déjà utilisée.';
-        if (!isset($erreurs['username']) && self::modele()->usernameExiste($username)) $erreurs['username'] = 'Ce nom d’utilisateur est déjà utilisé.';
+        $erreurs = valider_client(self::modele(), $username, $email, $telephone, $password, null, 'Ce nom d’utilisateur est déjà utilisé.');
 
         if ($erreurs) {
             $saisie = ['username' => $username, 'email' => $email, 'telephone' => $telephone];
@@ -104,11 +100,14 @@ class AuthController
         nettoyer_etat_formulaire('connexion-visiteur');
         nettoyer_saisie();
         session_regenerate_id(true);
+        $preferences = (new PreferenceUtilisateurModel(Flight::db()))
+            ->trouver((int) $user['id_utilisateur']);
         $_SESSION['user'] = [
             'id' => (int) $user['id_utilisateur'],
             'username' => $user['username'],
             'email' => $user['email'],
-            'role' => (int) $user['id_role']
+            'role' => (int) $user['id_role'],
+            'langue' => $preferences['langue'],
         ];
         flash('success', 'Bienvenue ' . $user['username'] . ' !');
         Flight::redirect('/');

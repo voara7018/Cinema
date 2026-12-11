@@ -66,6 +66,7 @@ final class ReservationController
             'date_fin' => $dateFin,
             'id_categorie' => $idCategorie,
             'tri' => $tri,
+            'en_retard' => ($_GET['en_retard'] ?? '') === '1',
         ];
 
         Flight::render('admin/reservations/index', [
@@ -121,6 +122,9 @@ final class ReservationController
             $annulee ? 'success' : 'danger',
             $annulee ? 'La réservation a été annulée.' : 'Cette réservation est déjà annulée.'
         );
+        if ($annulee) {
+            journaliser_action('annulation', 'reservation', $id);
+        }
         Flight::redirect('/admin/reservations/' . $id);
     }
 

@@ -9,11 +9,7 @@ $valeur = static fn (string $champ): string => e(isset($film[$champ]) && is_scal
 <section class="carte formulaire">
     <p class="sur-titre">ADMINISTRATION</p>
     <h1><?= e($titre) ?></h1>
-    <?php if (!empty($erreurs)): ?>
-        <div class="alerte danger" role="alert">
-            <ul><?php foreach ($erreurs as $erreur): ?><li><?= e($erreur) ?></li><?php endforeach; ?></ul>
-        </div>
-    <?php endif; ?>
+    <?php require __DIR__ . '/../../partials/erreurs_generales.php'; ?>
 
     <form method="post"
           action="<?= $idFilm === null ? '/admin/films/ajouter' : '/admin/films/' . (int) $idFilm . '/modifier' ?>"

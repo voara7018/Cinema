@@ -3,6 +3,24 @@
     <h1>Mon compte</h1>
     <p>Consulte et modifie les informations de ton compte visiteur.</p>
 
+    <section aria-labelledby="preferences-titre">
+        <h2 id="preferences-titre"><?= e(texte('account_preferences')) ?></h2>
+        <form method="post" action="/compte/preferences">
+            <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
+            <label for="langue"><?= e(texte('language')) ?></label>
+            <select id="langue" name="langue">
+                <option value="fr" <?= $preferences['langue'] === 'fr' ? 'selected' : '' ?>>Français</option>
+                <option value="en" <?= $preferences['langue'] === 'en' ? 'selected' : '' ?>>English</option>
+            </select>
+            <label>
+                <input type="checkbox" name="notifications" value="1"
+                    <?= $preferences['notifications'] ? 'checked' : '' ?>>
+                <?= e(texte('notifications')) ?>
+            </label>
+            <button class="bouton" type="submit"><?= e(texte('save_preferences')) ?></button>
+        </form>
+    </section>
+
     <section aria-labelledby="profil-titre">
         <h2 id="profil-titre">Informations personnelles</h2>
         <?php if (!empty($erreursProfil['general'])): ?>

@@ -54,13 +54,7 @@ class ClientController
         $email = strtolower(trim(self::postString('email')));
         $telephone = trim(self::postString('telephone'));
         $password = self::postString('mot_de_passe');
-        $erreurs = [];
-        if (strlen($username) < 3 || strlen($username) > 100) $erreurs['username'] = 'Le nom doit contenir entre 3 et 100 caractères.';
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150) $erreurs['email'] = 'Adresse e-mail invalide.';
-        if (strlen($password) < 8 || strlen($password) > 72) $erreurs['mot_de_passe'] = 'Le mot de passe doit contenir entre 8 et 72 caractères.';
-        if ($telephone !== '' && !preg_match('/^[0-9+(). -]{6,20}$/', $telephone)) $erreurs['telephone'] = 'Numéro de téléphone invalide.';
-        if (!isset($erreurs['email']) && self::modele()->emailExiste($email)) $erreurs['email'] = 'Cette adresse e-mail est déjà utilisée.';
-        if (!isset($erreurs['username']) && self::modele()->usernameExiste($username)) $erreurs['username'] = 'Ce nom est déjà utilisé.';
+        $erreurs = valider_client(self::modele(), $username, $email, $telephone, $password, null, 'Ce nom est déjà utilisé.');
 
         if ($erreurs) {
             $saisie = ['username' => $username, 'email' => $email, 'telephone' => $telephone];
@@ -118,12 +112,7 @@ class ClientController
         $username = trim(self::postString('username'));
         $email = strtolower(trim(self::postString('email')));
         $telephone = trim(self::postString('telephone'));
-        $erreurs = [];
-        if (strlen($username) < 3 || strlen($username) > 100) $erreurs['username'] = 'Le nom doit contenir entre 3 et 100 caractères.';
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150) $erreurs['email'] = 'Adresse e-mail invalide.';
-        if ($telephone !== '' && !preg_match('/^[0-9+(). -]{6,20}$/', $telephone)) $erreurs['telephone'] = 'Numéro de téléphone invalide.';
-        if (!isset($erreurs['email']) && self::modele()->emailExiste($email, $id)) $erreurs['email'] = 'Cette adresse e-mail est déjà utilisée.';
-        if (!isset($erreurs['username']) && self::modele()->usernameExiste($username, $id)) $erreurs['username'] = 'Ce nom est déjà utilisé.';
+        $erreurs = valider_client(self::modele(), $username, $email, $telephone, null, $id, 'Ce nom est déjà utilisé.');
 
         if ($erreurs) {
             $saisie = ['username' => $username, 'email' => $email, 'telephone' => $telephone];
@@ -157,6 +146,7 @@ class ClientController
         }
         $nouvelEtat = (int) $client['actif'] === 1 ? 0 : 1;
         self::modele()->changerActif($id, $nouvelEtat);
+        journaliser_action($nouvelEtat ? 'réactivation' : 'désactivation', 'client', $id);
         flash('success', $nouvelEtat ? 'Compte client réactivé.' : 'Compte client désactivé.');
         Flight::redirect('/admin/clients/' . $id);
     }
@@ -173,6 +163,7 @@ class ClientController
             Flight::redirect('/admin/clients');
             return;
         }
+        journaliser_action('mise en corbeille', 'client', $id);
         flash('success', 'Le client a été déplacé dans la corbeille et désactivé.');
         Flight::redirect('/admin/clients');
     }
@@ -188,6 +179,7 @@ class ClientController
             Flight::redirect('/admin/corbeille');
             return;
         }
+        journaliser_action('restauration', 'client', $id);
         flash('success', 'Le client a été restauré. Son compte reste désactivé.');
         Flight::redirect('/admin/corbeille');
     }
@@ -210,6 +202,7 @@ class ClientController
             Flight::redirect('/admin/corbeille');
             return;
         }
+        journaliser_action('suppression définitive', 'client', $id);
         flash('success', 'Le client a été supprimé définitivement.');
         Flight::redirect('/admin/corbeille');
     }

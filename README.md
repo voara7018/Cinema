@@ -11,9 +11,13 @@ Le projet est réalisé en binôme par `voara7018` et `ManevaEli`.
 ## Accès aux espaces
 
 - **Espace visiteurs et clients :** <http://localhost:8000/>
-  > Créer un compte pour se connecter
+  > Créer un compte pour se connecter ou sinon
+  - mail: `client@gmail.com`
+  - mdp: `Client123`
 - **Espace d’administration :** <http://localhost:8000/admin/>
-  > Ourvrir admin.md pour se connecter 
+  > Ouvrir `admin.md` pour se connecter ou sinon
+  - mail: `admin@cinema.com`
+  - mdp: `Admin12`
   
 ## Prérequis
 
@@ -48,15 +52,17 @@ sqlite3 cinema.sqlite < seed.sql
 
 `schema.sql` crée les tables ; `seed.sql` insère les rôles, salles, tarifs, genres et films d’exemple, mais ne crée aucun compte de démonstration. Ne relancez pas ces commandes sur une base déjà initialisée.
 
-Pour une base existante qui ne possède pas encore les colonnes `deleted_at`, appliquer une seule fois la migration :
-
-```sh
-sqlite3 cinema.sqlite < migrations/2026-12-09-soft-delete.sql
-```
-
 Ne l’exécutez pas si ces trois colonnes sont déjà présentes.
 
-4. Lancer le serveur PHP intégré avec le script Composer défini dans `composer.json` :
+Après cette migration si nécessaire, appliquer les nouvelles préférences, le journal d’actions et la protection contre les doublons :
+
+```sh
+sqlite3 cinema.sqlite < migrations/preferences-journal.sql.sql
+```
+
+Cette migration s’exécute une seule fois sur une base existante. Les nouvelles bases créées depuis `schema.sql` n’en ont pas besoin.
+
+1. Lancer le serveur PHP intégré avec le script Composer défini dans `composer.json` :
 
 ```sh
    composer start
@@ -88,4 +94,12 @@ Ne l’exécutez pas si ces trois colonnes sont déjà présentes.
 1. dans la racine du projet `CINEMA_RESET_MAIL_MODE=simulated composer start`
 2. Ouvre http://localhost:8000/connexion, clique sur Mot de passe oublié ?
 3. `ls -lt /tmp/cineplex-reset-email-*` dans un terminale clique sur le lien exemple `/tmp/cineplex-reset-email-Rmr3R2`
+
+## État des fonctions à vérifier avant le rendu
+
+- Les tests de sécurité du niveau 3, partie 1 ne sont pas fournis dans le dépôt et restent à exécuter.
+- Le test de perte de connexion doit encore être rejoué dans un navigateur avec le mode hors ligne.
+- L’affichage sur téléphone et la démonstration complète doivent être validés manuellement.
+- Le journal conserve les actions réalisées après l’installation de sa migration ; il ne reconstitue pas les actions antérieures.
+- Le choix des notifications est enregistré dans les préférences ; aucun système d’envoi de notifications n’est actuellement connecté à ce réglage.
    

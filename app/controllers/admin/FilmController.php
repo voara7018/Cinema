@@ -177,6 +177,7 @@ final class FilmController
             return;
         }
 
+        journaliser_action('mise en corbeille', 'film', $id, (string) $film['titre']);
         flash('success', 'Le film a été déplacé dans la corbeille. Son affiche est conservée.');
         Flight::redirect('/admin/films');
     }
@@ -199,6 +200,7 @@ final class FilmController
             Flight::redirect('/admin/corbeille');
             return;
         }
+        journaliser_action('restauration', 'film', $id);
         flash('success', 'Le film a été restauré.');
         Flight::redirect('/admin/corbeille');
     }
@@ -232,6 +234,7 @@ final class FilmController
             return;
         }
 
+        journaliser_action('suppression définitive', 'film', $id);
         $this->supprimerFichierAffiche($affiche);
         flash('success', 'Le film a été supprimé définitivement.');
         Flight::redirect('/admin/corbeille');
@@ -242,57 +245,45 @@ final class FilmController
      * @param array<string, string> $erreurs
      * @return array<string, mixed>
      */
-    private function validerDonnees(array $entree, array &$erreurs): array
+    /**
+     * Contrôle la liste des genres (identifiants existants, sans doublon) et renvoie les identifiants valides.
+     *
+     * @param mixed $genresEntree valeur brute envoyée par le formulaire
+     * @return array<int, int>
+     */
+    private function validerGenres($genresEntree, array &$erreurs): array
     {
-        $lire = static function (string $cle) use ($entree): string {
-            return isset($entree[$cle]) && is_string($entree[$cle])
-                ? trim($entree[$cle])
-                : '';
-        };
-
-        $titre = $lire('titre');
-        $description = $lire('description');
-        $realisateur = $lire('realisateur');
-        $dureeTexte = $lire('duree');
-        $dateSortie = $lire('date_sortie');
-        $dateExpiration = $lire('date_expiration');
-        $genresEntree = $entree['genre_ids'] ?? [];
-        $genreIds = [];
-
-        if ($titre === '' || mb_strlen($titre) > 200) {
-            $erreurs['titre'] = 'Le titre est obligatoire et ne doit pas dépasser 200 caractères.';
-        }
-        if (mb_strlen($realisateur) > 150) {
-            $erreurs['realisateur'] = 'Le nom du réalisateur ne doit pas dépasser 150 caractères.';
-        }
-
         if (!is_array($genresEntree)) {
             $erreurs['genre_ids'] = 'La sélection des genres est invalide.';
-        } else {
-            foreach ($genresEntree as $idGenreBrut) {
-                $idGenre = is_int($idGenreBrut) || is_string($idGenreBrut)
-                    ? filter_var($idGenreBrut, FILTER_VALIDATE_INT)
-                    : false;
-                if ($idGenre === false || $idGenre < 1) {
-                    $erreurs['genre_ids'] = 'La sélection des genres est invalide.';
-                    continue;
-                }
-                $genreIds[] = $idGenre;
-            }
-
-            $genreIds = array_values(array_unique($genreIds));
-            $idsDisponibles = array_column($this->films->listerGenres(), 'id_genre');
-            if (array_diff($genreIds, $idsDisponibles) !== []) {
-                $erreurs['genre_ids'] = 'Un des genres sélectionnés n’existe pas.';
-            }
+            return [];
         }
 
-        $duree = filter_var($dureeTexte, FILTER_VALIDATE_INT);
-        if ($duree === false || $duree < 1) {
-            $erreurs['duree'] = 'La durée doit être un nombre de minutes supérieur à zéro.';
-            $duree = 0;
+        $genreIds = [];
+        foreach ($genresEntree as $idGenreBrut) {
+            $idGenre = is_int($idGenreBrut) || is_string($idGenreBrut)
+                ? filter_var($idGenreBrut, FILTER_VALIDATE_INT)
+                : false;
+            if ($idGenre === false || $idGenre < 1) {
+                $erreurs['genre_ids'] = 'La sélection des genres est invalide.';
+                continue;
+            }
+            $genreIds[] = $idGenre;
         }
 
+        $genreIds = array_values(array_unique($genreIds));
+        $idsDisponibles = array_column($this->films->listerGenres(), 'id_genre');
+        if (array_diff($genreIds, $idsDisponibles) !== []) {
+            $erreurs['genre_ids'] = 'Un des genres sélectionnés n’existe pas.';
+        }
+
+        return $genreIds;
+    }
+
+    /**
+     * Contrôle les dates de sortie et d'expiration (format et ordre).
+     */
+    private function validerDates(string $dateSortie, string $dateExpiration, array &$erreurs): void
+    {
         if ($dateSortie !== '' && !$this->dateValide($dateSortie)) {
             $erreurs['date_sortie'] = 'La date de sortie est invalide.';
         }
@@ -308,6 +299,40 @@ final class FilmController
         ) {
             $erreurs['date_expiration'] = 'La date d’expiration ne peut pas précéder la date de sortie.';
         }
+    }
+
+    private function validerDonnees(array $entree, array &$erreurs): array
+    {
+        $lire = static function (string $cle) use ($entree): string {
+            return isset($entree[$cle]) && is_string($entree[$cle])
+                ? trim($entree[$cle])
+                : '';
+        };
+
+        $titre = $lire('titre');
+        $description = $lire('description');
+        $realisateur = $lire('realisateur');
+        $dureeTexte = $lire('duree');
+        $dateSortie = $lire('date_sortie');
+        $dateExpiration = $lire('date_expiration');
+        $genresEntree = $entree['genre_ids'] ?? [];
+
+        if ($titre === '' || mb_strlen($titre) > 200) {
+            $erreurs['titre'] = 'Le titre est obligatoire et ne doit pas dépasser 200 caractères.';
+        }
+        if (mb_strlen($realisateur) > 150) {
+            $erreurs['realisateur'] = 'Le nom du réalisateur ne doit pas dépasser 150 caractères.';
+        }
+
+        $genreIds = $this->validerGenres($genresEntree, $erreurs);
+
+        $duree = filter_var($dureeTexte, FILTER_VALIDATE_INT);
+        if ($duree === false || $duree < 1) {
+            $erreurs['duree'] = 'La durée doit être un nombre de minutes supérieur à zéro.';
+            $duree = 0;
+        }
+
+        $this->validerDates($dateSortie, $dateExpiration, $erreurs);
 
         return [
             'titre' => $titre,

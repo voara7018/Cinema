@@ -25,6 +25,8 @@ final class DashboardController
             'bilan' => $statistiques->bilanPeriode($periode['debut'], $periode['fin']),
             'commandesDuJour' => $statistiques->commandesDuJour(),
             'commandesEnAttente' => $statistiques->commandesEnAttente(),
+            'commandesEnRetard' => $statistiques->commandesEnRetard(),
+            'seancesPlacesBasses' => $statistiques->seancesAvecPeuDePlaces(),
         ]);
     }
 

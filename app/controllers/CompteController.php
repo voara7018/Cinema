@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace app\controllers;
 
 use app\models\UtilisateurModel;
+use app\models\PreferenceUtilisateurModel;
 use Flight;
 use PDOException;
 
@@ -48,13 +49,17 @@ final class CompteController
 
         $etatProfil = lire_etat_formulaire('compte-profil', '_reprise_profil');
         $etatMotDePasse = lire_etat_formulaire('compte-mot-de-passe', '_reprise_mot_de_passe');
+        $preferences = (new PreferenceUtilisateurModel(Flight::db()))
+            ->trouver((int) $_SESSION['user']['id']);
+        $_SESSION['user']['langue'] = $preferences['langue'];
         $this->afficher(
             $utilisateur,
             $etatProfil['erreurs'],
             $etatMotDePasse['erreurs'],
             $etatProfil['saisie'],
             $etatProfil['jeton'],
-            $etatMotDePasse['jeton']
+            $etatMotDePasse['jeton'],
+            $preferences
         );
     }
 
@@ -120,6 +125,9 @@ final class CompteController
         }
 
         nettoyer_etat_formulaire('compte-profil');
+        if ($utilisateur['email'] !== $email) {
+            journaliser_action('modification e-mail', 'compte', $id);
+        }
         $_SESSION['user']['username'] = $username;
         $_SESSION['user']['email'] = $email;
         flash('success', 'Ton profil a été mis à jour.');
@@ -193,6 +201,7 @@ final class CompteController
         }
 
         nettoyer_etat_formulaire('compte-mot-de-passe');
+        journaliser_action('changement mot de passe', 'compte', $id);
         session_regenerate_id(true);
         flash('success', 'Ton mot de passe a été modifié.');
         Flight::redirect('/compte');
@@ -204,7 +213,8 @@ final class CompteController
         array $erreursMotDePasse = [],
         array $saisieProfil = [],
         ?string $jetonProfil = null,
-        ?string $jetonMotDePasse = null
+        ?string $jetonMotDePasse = null,
+        array $preferences = ['langue' => 'fr', 'notifications' => true]
     ): void {
         Flight::render('compte/index', [
             'titre' => 'Mon compte',
@@ -214,7 +224,37 @@ final class CompteController
             'saisieProfil' => $saisieProfil,
             'jetonProfil' => $jetonProfil,
             'jetonMotDePasse' => $jetonMotDePasse,
+            'preferences' => $preferences,
         ]);
+    }
+
+    public function enregistrerPreferences(): void
+    {
+        if (!$this->verifierVisiteur()) {
+            return;
+        }
+        if (!csrf_verifier()) {
+            flash('danger', 'Formulaire expiré. Réessaie.');
+            Flight::redirect('/compte');
+            return;
+        }
+
+        $langue = is_string($_POST['langue'] ?? null) ? $_POST['langue'] : '';
+        if (!in_array($langue, ['fr', 'en'], true)) {
+            flash('danger', 'Choisis une langue disponible.');
+            Flight::redirect('/compte');
+            return;
+        }
+
+        $notifications = ($_POST['notifications'] ?? '') === '1';
+        (new PreferenceUtilisateurModel(Flight::db()))->enregistrer(
+            (int) $_SESSION['user']['id'],
+            $langue,
+            $notifications
+        );
+        $_SESSION['user']['langue'] = $langue;
+        flash('success', 'Tes préférences ont été enregistrées.');
+        Flight::redirect('/compte');
     }
 
     private function postString(string $key): string

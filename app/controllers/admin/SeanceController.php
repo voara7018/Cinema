@@ -26,7 +26,12 @@ final class SeanceController
             return;
         }
         $etat = lire_etat_formulaire('seance-ajouter');
-        $this->afficher($etat['saisie'], $etat['erreurs'], $etat['jeton']);
+        $this->afficher(
+            $etat['saisie'],
+            $etat['erreurs'],
+            $etat['jeton'],
+            ($_GET['places_basses'] ?? '') === '1'
+        );
     }
 
     public function ajouter(): void
@@ -157,6 +162,7 @@ final class SeanceController
             return;
         }
 
+        journaliser_action('mise en corbeille', 'seance', $idSeance);
         flash('success', 'La séance a été déplacée dans la corbeille.');
         Flight::redirect('/admin/seances');
     }
@@ -180,6 +186,7 @@ final class SeanceController
             Flight::redirect('/admin/corbeille');
             return;
         }
+        journaliser_action('restauration', 'seance', $idSeance);
         flash('success', 'La séance a été restaurée.');
         Flight::redirect('/admin/corbeille');
     }
@@ -203,6 +210,7 @@ final class SeanceController
             Flight::redirect('/admin/corbeille');
             return;
         }
+        journaliser_action('suppression définitive', 'seance', $idSeance);
         flash('success', 'La séance a été supprimée définitivement.');
         Flight::redirect('/admin/corbeille');
     }
@@ -257,13 +265,19 @@ final class SeanceController
      * @param array<string, string> $saisie
      * @param array<string, string> $erreurs
      */
-    private function afficher(array $saisie = [], array $erreurs = [], ?string $jetonFormulaire = null): void
+    private function afficher(
+        array $saisie = [],
+        array $erreurs = [],
+        ?string $jetonFormulaire = null,
+        bool $placesBasses = false
+    ): void
     {
         Flight::render('admin/seances/index', [
             'titre' => 'Gestion des séances',
             'films' => $this->seances->listerFilmsDisponibles(),
             'salles' => $this->seances->listerSalles(),
-            'seances' => $this->seances->listerPourAdministration(),
+            'seances' => $this->seances->listerPourAdministration($placesBasses),
+            'placesBasses' => $placesBasses,
             'saisie' => $saisie,
             'erreurs' => $erreurs,
             'jetonFormulaire' => $jetonFormulaire,

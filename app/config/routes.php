@@ -9,6 +9,7 @@ use app\controllers\admin\ClientController as AdminClientController;
 use app\controllers\admin\CorbeilleController;
 use app\controllers\admin\DashboardController;
 use app\controllers\admin\FilmController as AdminFilmController;
+use app\controllers\admin\JournalController;
 use app\controllers\admin\ReservationController as AdminReservationController;
 use app\controllers\admin\SeanceController as AdminSeanceController;
 use app\middlewares\AdminMiddleware;
@@ -35,6 +36,7 @@ $router->group('', function (Router $router) {
         Flight::route('GET /compte', [CompteController::class, 'index']);
         Flight::route('POST /compte/modifier', [CompteController::class, 'modifier']);
         Flight::route('POST /compte/mot-de-passe', [CompteController::class, 'changerMotDePasse']);
+        Flight::route('POST /compte/preferences', [CompteController::class, 'enregistrerPreferences']);
         Flight::route('GET /mot-de-passe-oublie', [PasswordResetController::class, 'formulaireDemande']);
         Flight::route('POST /mot-de-passe-oublie', [PasswordResetController::class, 'demander']);
         Flight::route('GET /reinitialiser-mot-de-passe', [PasswordResetController::class, 'formulaireReinitialisation']);
@@ -95,6 +97,7 @@ $router->group('', function (Router $router) {
         Flight::route('POST /seances/@id:[0-9]+/restaurer', [AdminSeanceController::class, 'restaurer']);
         Flight::route('POST /seances/@id:[0-9]+/purger', [AdminSeanceController::class, 'supprimerDefinitivement']);
         Flight::route('GET /corbeille', [CorbeilleController::class, 'index']);
+        Flight::route('GET /journal', [JournalController::class, 'index']);
         Flight::route('GET /reservations', [AdminReservationController::class, 'index']);
         Flight::route('GET /reservations/@id:[0-9]+', [AdminReservationController::class, 'detail']);
         Flight::route('POST /reservations/@id:[0-9]+/annuler', [AdminReservationController::class, 'annuler']);

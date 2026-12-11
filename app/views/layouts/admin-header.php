@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="<?= e(langue_courante()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,6 +17,7 @@
             <a href="/admin/clients">Clients</a>
             <a href="/admin/films">Films</a>
             <a href="/admin/corbeille">Corbeille</a>
+            <a href="/admin/journal">Journal</a>
             <span><?= e($_SESSION['user']['username'] ?? '') ?></span>
             <form class="inline" method="post" action="/admin/deconnexion">
                 <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
@@ -30,6 +31,7 @@
 
 
 </header>
+<p id="connection-status" class="etat-connexion" role="status" aria-live="polite" hidden></p>
 <main class="conteneur">
 <?php require __DIR__ . '/breadcrumbs.php'; ?>
 <?php if (!empty($_SESSION['flash'])): $message = $_SESSION['flash']; unset($_SESSION['flash']); ?>
