@@ -119,16 +119,17 @@ mais il a accés au page publique
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table d'historique (commande, ancien statut, nouveau statut, utilisateur, date) | [ ] | … | … |
-| Enregistrement automatique à chaque changement de statut | [ ] | … | … |
-| Affichage chronologique dans le détail d'une commande | [ ] | … | … |
-| Transitions de statut autorisées définies et contrôlées côté serveur | [ ] | … | … |
+| Table d'historique (commande, ancien statut, nouveau statut, utilisateur, date) | [x] | 9dec | 4244|
+| Enregistrement automatique à chaque changement de statut |  [x] | 9dec|  4244|
+| Affichage chronologique dans le détail d'une commande | [x] | 11dec| 4106 |
+| Transitions de statut autorisées définies et contrôlées côté serveur | [x] |11dec | 4106 |
 
 **Transitions autorisées (à compléter) :**
 
 | Statut de départ | Statuts possibles ensuite | Rôle autorisé |
 |---|---|---|
-| … | … | … |
+| En attente | annulee | utilisateur, admin |
+| En attente | Payee |  admin |
 
 ---
 

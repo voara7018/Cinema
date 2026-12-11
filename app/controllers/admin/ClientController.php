@@ -15,7 +15,7 @@ class ClientController
     public static function index(): void {
         $recherche = trim($_GET['q'] ?? '');
         $page = max(1, (int) ($_GET['page'] ?? 1));
-        $parPage = 10;
+        $parPage = 3;
         $total = self::modele()->compterClients($recherche);
         $pages = max(1, (int) ceil($total / $parPage));
         $page = min($page, $pages);

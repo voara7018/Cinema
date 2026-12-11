@@ -136,9 +136,9 @@ SQL;
     }
 
   
-    public function listerPourAdministration(): array
+    public function listerPourAdministration(int $limite, int $debut): array
     {
-        $stmt = $this->db->query(
+        $stmt = $this->db->prepare(
             "SELECT s.id_seance, s.id_film, s.id_salle, f.titre, sa.nom_salle, s.date_heure_debut,
                     EXISTS (
                         SELECT 1 FROM billet b WHERE b.id_seance = s.id_seance
@@ -155,10 +155,21 @@ SQL;
              INNER JOIN film f ON f.id_film = s.id_film
              INNER JOIN salle sa ON sa.id_salle = s.id_salle
              WHERE s.deleted_at IS NULL
-             ORDER BY datetime(s.date_heure_debut) DESC, s.id_seance DESC"
+             ORDER BY datetime(s.date_heure_debut) DESC, s.id_seance DESC
+             LIMIT :limite OFFSET :debut"
         );
+        $stmt->bindValue(':limite', $limite, PDO::PARAM_INT);
+        $stmt->bindValue(':debut', $debut, PDO::PARAM_INT);
+        $stmt->execute();
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function compterPourAdministration(): int
+    {
+        return (int) $this->db->query(
+            'SELECT COUNT(*) FROM seance WHERE deleted_at IS NULL'
+        )->fetchColumn();
     }
 
     public function trouverPourModification(int $idSeance): array|false

@@ -148,15 +148,29 @@ final class FilmModel
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function listerSupprimes(): array
+    public function listerSupprimes(?int $limite = null, int $debut = 0): array
     {
-        return $this->db->query(
-            'SELECT f.id_film, f.titre, f.affiche, f.deleted_at,
-                    (SELECT COUNT(*) FROM seance s WHERE s.id_film = f.id_film) AS nb_seances
-             FROM film f
-             WHERE f.deleted_at IS NOT NULL
-             ORDER BY f.deleted_at DESC, f.id_film DESC'
-        )->fetchAll(PDO::FETCH_ASSOC);
+        $sql = 'SELECT f.id_film, f.titre, f.affiche, f.deleted_at,
+                       (SELECT COUNT(*) FROM seance s WHERE s.id_film = f.id_film) AS nb_seances
+                FROM film f
+                WHERE f.deleted_at IS NOT NULL
+                ORDER BY f.deleted_at DESC, f.id_film DESC';
+        if ($limite === null) {
+            return $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        }
+
+        $stmt = $this->db->prepare($sql . ' LIMIT :limite OFFSET :debut');
+        $stmt->bindValue(':limite', $limite, PDO::PARAM_INT);
+        $stmt->bindValue(':debut', $debut, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function compterSupprimes(): int
+    {
+        return (int) $this->db->query(
+            'SELECT COUNT(*) FROM film WHERE deleted_at IS NOT NULL'
+        )->fetchColumn();
     }
 
     public function restaurer(int $id): bool

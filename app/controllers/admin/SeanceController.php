@@ -259,11 +259,20 @@ final class SeanceController
      */
     private function afficher(array $saisie = [], array $erreurs = [], ?string $jetonFormulaire = null): void
     {
+        $parPage = 3;
+        $total = $this->seances->compterPourAdministration();
+        $pages = max(1, (int) ceil($total / $parPage));
+        $page = max(1, (int) ($_GET['page'] ?? 1));
+        $page = min($page, $pages);
+
         Flight::render('admin/seances/index', [
             'titre' => 'Gestion des séances',
             'films' => $this->seances->listerFilmsDisponibles(),
             'salles' => $this->seances->listerSalles(),
-            'seances' => $this->seances->listerPourAdministration(),
+            'seances' => $this->seances->listerPourAdministration($parPage, ($page - 1) * $parPage),
+            'page' => $page,
+            'pages' => $pages,
+            'total' => $total,
             'saisie' => $saisie,
             'erreurs' => $erreurs,
             'jetonFormulaire' => $jetonFormulaire,

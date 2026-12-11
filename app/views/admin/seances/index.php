@@ -72,7 +72,7 @@ $saisie = $saisie ?? [];
 </section>
 
 <section>
-    <h2>Séances programmées</h2>
+    <h2>Séances programmées (<?= (int) $total ?>)</h2>
     <div class="tableau-wrap">
         <table>
             <thead>
@@ -111,5 +111,15 @@ $saisie = $saisie ?? [];
             </tbody>
         </table>
     </div>
+    <?php if ($pages > 1): ?>
+        <nav class="pagination" aria-label="Pagination des séances">
+            <?php for ($i = 1; $i <= $pages; $i++): ?>
+                <a class="<?= $i === $page ? 'courant' : '' ?>"
+                   href="?_reprise=1&amp;page=<?= $i ?>" <?= $i === $page ? 'aria-current="page"' : '' ?>>
+                    <?= $i ?>
+                </a>
+            <?php endfor; ?>
+        </nav>
+    <?php endif; ?>
 </section>
 <?php require __DIR__ . '/../../layouts/admin-footer.php'; ?>

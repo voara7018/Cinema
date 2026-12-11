@@ -4,7 +4,7 @@
     <div>
         <p class="sur-titre">ADMINISTRATION</p>
         <h1>Gestion des réservations</h1>
-        <p><?= count($reservations) ?> réservation(s)</p>
+        <p><?= (int) $total ?> réservation(s)</p>
     </div>
 </div>
 
@@ -89,5 +89,16 @@
         </tbody>
     </table>
 </div>
+<?php if ($pages > 1): ?>
+    <nav class="pagination" aria-label="Pagination des réservations">
+        <?php for ($i = 1; $i <= $pages; $i++): ?>
+            <a class="<?= $i === $page ? 'courant' : '' ?>"
+               href="?<?= e(http_build_query(array_merge($filtres, ['page' => $i]))) ?>"
+                <?= $i === $page ? 'aria-current="page"' : '' ?>>
+                <?= $i ?>
+            </a>
+        <?php endfor; ?>
+    </nav>
+<?php endif; ?>
 <script nonce="<?= e($cspNonce ?? '') ?>" src="/assets/js/admin-reservation-search.js" defer></script>
 <?php require __DIR__ . '/../../layouts/admin-footer.php'; ?>

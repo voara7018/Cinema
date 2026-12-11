@@ -68,13 +68,26 @@ final class ReservationController
             'tri' => $tri,
         ];
 
+        $parPage = 3;
+        $total = $this->reservations->compterToutesLesReservations($filtres);
+        $pages = max(1, (int) ceil($total / $parPage));
+        $page = max(1, (int) ($_GET['page'] ?? 1));
+        $page = min($page, $pages);
+
         Flight::render('admin/reservations/index', [
             'titre' => 'Gestion des réservations',
-            'reservations' => $this->reservations->listerToutesLesReservations($filtres),
+            'reservations' => $this->reservations->listerToutesLesReservations(
+                $filtres,
+                $parPage,
+                ($page - 1) * $parPage
+            ),
             'filtres' => $filtres,
             'statuts' => $statuts,
             'categories' => $categories,
             'erreurs' => $erreurs,
+            'page' => $page,
+            'pages' => $pages,
+            'total' => $total,
             'cspNonce' => Flight::app()->get('csp_nonce'),
         ]);
     }

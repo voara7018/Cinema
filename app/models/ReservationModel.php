@@ -540,9 +540,95 @@ SQL);
 
     /**
      * @param array<string, string> $filtres
+     */
+    public function compterToutesLesReservations(array $filtres): int
+    {
+        [$where, $parametres] = $this->construireConditionsReservations($filtres);
+        $stmt = $this->db->prepare(<<<SQL
+SELECT COUNT(*)
+FROM reservation r
+INNER JOIN utilisateur u ON u.id_utilisateur = r.id_utilisateur
+LEFT JOIN historique_statut_reservation h
+    ON h.id_reservation = r.id_reservation
+   AND h.id_historique = (
+       SELECT h2.id_historique
+       FROM historique_statut_reservation h2
+       WHERE h2.id_reservation = r.id_reservation
+       ORDER BY h2.date_modification DESC, h2.id_historique DESC
+       LIMIT 1
+   )
+LEFT JOIN statut_reservation sr ON sr.id_statut = h.id_statut
+WHERE {$where}
+SQL);
+        $stmt->execute($parametres);
+        return (int) $stmt->fetchColumn();
+    }
+
+    /**
+     * @param array<string, string> $filtres
      * @return array<int, array<string, mixed>>
      */
-    public function listerToutesLesReservations(array $filtres): array
+    public function listerToutesLesReservations(array $filtres, int $limite, int $debut): array
+    {
+        [$where, $parametres] = $this->construireConditionsReservations($filtres);
+        $ordre = match ($filtres['tri'] ?? 'date_desc') {
+            'date_asc' => 'r.date_reservation ASC, r.id_reservation ASC',
+            'client' => 'u.username COLLATE NOCASE ASC, r.id_reservation DESC',
+            'total_asc' => 'total ASC, r.id_reservation DESC',
+            'total_desc' => 'total DESC, r.id_reservation DESC',
+            'statut' => 'statut COLLATE NOCASE ASC, r.id_reservation DESC',
+            default => 'r.date_reservation DESC, r.id_reservation DESC',
+        };
+        $prixBillet = $this->supportsPriceSnapshots
+            ? 'COALESCE(b.prix_unitaire, t.prix)'
+            : 't.prix';
+        $stmt = $this->db->prepare(<<<SQL
+SELECT r.id_reservation,
+       r.reference,
+       r.date_reservation,
+       u.username AS client,
+       u.email AS email,
+       COALESCE(sr.nom_statut, 'EN_ATTENTE') AS statut,
+       COUNT(DISTINCT b.id_billet) AS nombre_billets,
+       COALESCE(SUM({$prixBillet}), 0) AS total
+FROM reservation r
+INNER JOIN utilisateur u ON u.id_utilisateur = r.id_utilisateur
+LEFT JOIN historique_statut_reservation h
+    ON h.id_reservation = r.id_reservation
+   AND h.id_historique = (
+       SELECT h2.id_historique
+       FROM historique_statut_reservation h2
+       WHERE h2.id_reservation = r.id_reservation
+       ORDER BY h2.date_modification DESC, h2.id_historique DESC
+       LIMIT 1
+   )
+LEFT JOIN statut_reservation sr ON sr.id_statut = h.id_statut
+LEFT JOIN billet b ON b.id_reservation = r.id_reservation
+LEFT JOIN tarif t ON t.id_tarif = b.id_tarif
+WHERE {$where}
+GROUP BY r.id_reservation, r.reference, r.date_reservation, u.username, u.email, sr.nom_statut
+ORDER BY {$ordre}
+LIMIT :limite OFFSET :debut
+SQL);
+        foreach ($parametres as $nom => $valeur) {
+            $stmt->bindValue(
+                ':' . $nom,
+                $valeur,
+                is_int($valeur) ? PDO::PARAM_INT : PDO::PARAM_STR
+            );
+        }
+        $stmt->bindValue(':limite', $limite, PDO::PARAM_INT);
+        $stmt->bindValue(':debut', $debut, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * @param array<string, string> $filtres
+     * @return array{string, array<string, mixed>}
+     */
+    private function construireConditionsReservations(array $filtres): array
     {
         $conditions = [];
         $parametres = [];
@@ -600,48 +686,8 @@ SQL);
             $parametres['id_categorie'] = (int) $idCategorie;
         }
 
-        $ordre = match ($filtres['tri'] ?? 'date_desc') {
-            'date_asc' => 'r.date_reservation ASC, r.id_reservation ASC',
-            'client' => 'u.username COLLATE NOCASE ASC, r.id_reservation DESC',
-            'total_asc' => 'total ASC, r.id_reservation DESC',
-            'total_desc' => 'total DESC, r.id_reservation DESC',
-            'statut' => 'statut COLLATE NOCASE ASC, r.id_reservation DESC',
-            default => 'r.date_reservation DESC, r.id_reservation DESC',
-        };
         $where = $conditions ? implode(' AND ', $conditions) : '1 = 1';
-        $prixBillet = $this->supportsPriceSnapshots
-            ? 'COALESCE(b.prix_unitaire, t.prix)'
-            : 't.prix';
-        $stmt = $this->db->prepare(<<<SQL
-SELECT r.id_reservation,
-       r.reference,
-       r.date_reservation,
-       u.username AS client,
-       u.email AS email,
-       COALESCE(sr.nom_statut, 'EN_ATTENTE') AS statut,
-       COUNT(DISTINCT b.id_billet) AS nombre_billets,
-       COALESCE(SUM({$prixBillet}), 0) AS total
-FROM reservation r
-INNER JOIN utilisateur u ON u.id_utilisateur = r.id_utilisateur
-LEFT JOIN historique_statut_reservation h
-    ON h.id_reservation = r.id_reservation
-   AND h.id_historique = (
-       SELECT h2.id_historique
-       FROM historique_statut_reservation h2
-       WHERE h2.id_reservation = r.id_reservation
-       ORDER BY h2.date_modification DESC, h2.id_historique DESC
-       LIMIT 1
-   )
-LEFT JOIN statut_reservation sr ON sr.id_statut = h.id_statut
-LEFT JOIN billet b ON b.id_reservation = r.id_reservation
-LEFT JOIN tarif t ON t.id_tarif = b.id_tarif
-WHERE {$where}
-GROUP BY r.id_reservation, r.reference, r.date_reservation, u.username, u.email, sr.nom_statut
-ORDER BY {$ordre}
-SQL);
-        $stmt->execute($parametres);
-
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return [$where, $parametres];
     }
 
     /**
@@ -673,6 +719,20 @@ SQL);
             return false;
         }
 
+        $historiqueStmt = $this->db->prepare(<<<'SQL'
+SELECT sr.nom_statut AS statut,
+       h.date_modification,
+       h.motif,
+       COALESCE(u.username, 'Système') AS auteur
+FROM historique_statut_reservation h
+INNER JOIN statut_reservation sr ON sr.id_statut = h.id_statut
+LEFT JOIN utilisateur u ON u.id_utilisateur = h.modifie_par
+WHERE h.id_reservation = :id_reservation
+ORDER BY h.date_modification ASC, h.id_historique ASC
+SQL);
+        $historiqueStmt->execute(['id_reservation' => $idReservation]);
+        $historiqueStatuts = $historiqueStmt->fetchAll(PDO::FETCH_ASSOC);
+
         $prixBillet = $this->supportsPriceSnapshots
             ? 'COALESCE(b.prix_unitaire, t.prix)'
             : 't.prix';
@@ -700,6 +760,7 @@ SQL);
 
         return [
             'reservation' => $reservation,
+            'historique_statuts' => $historiqueStatuts,
             'billets' => $billets,
             'total' => array_sum(array_map(
                 static fn (array $billet): float => (float) $billet['prix'],
