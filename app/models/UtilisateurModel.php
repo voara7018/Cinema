@@ -9,7 +9,7 @@ class UtilisateurModel
     public function __construct(private PDO $db) {}
 
     public function trouverParEmail(string $email): array|false {
-        $sql = 'SELECT id_utilisateur, username, email, mot_de_passe, id_role, actif
+        $sql = 'SELECT id_utilisateur, username, email, mot_de_passe, id_role, actif, email_verified_at
                 FROM utilisateur WHERE email = :email AND deleted_at IS NULL LIMIT 1';
         $req = $this->db->prepare($sql);
         $req->execute(['email' => $email]);
@@ -17,7 +17,8 @@ class UtilisateurModel
     }
 
     public function trouverParId(int $id): array|false {
-        $req = $this->db->prepare('SELECT id_utilisateur, username, email, telephone, id_role, date_creation, actif
+        $req = $this->db->prepare('SELECT id_utilisateur, username, email, telephone, id_role, date_creation, actif,
+                                          email_verified_at, pending_email
                                   FROM utilisateur WHERE id_utilisateur = :id AND deleted_at IS NULL');
         $req->execute(['id' => $id]);
         return $req->fetch(PDO::FETCH_ASSOC);
@@ -32,15 +33,24 @@ class UtilisateurModel
         return is_string($motDePasse) ? $motDePasse : false;
     }
 
-    public function creerClient(string $username, string $email, string $hash, ?string $telephone): bool {
-        $req = $this->db->prepare("INSERT INTO utilisateur (username, email, mot_de_passe, telephone, id_role)
+    public function creerClient(
+        string $username,
+        string $email,
+        string $hash,
+        ?string $telephone,
+        bool $emailVerifie = false
+    ): bool {
+        $req = $this->db->prepare("INSERT INTO utilisateur
+                                      (username, email, mot_de_passe, telephone, id_role, email_verified_at)
                                   VALUES (:username, :email, :hash, :telephone,
-                                  (SELECT id_role FROM role WHERE nom_role = 'CLIENT'))");
+                                          (SELECT id_role FROM role WHERE nom_role = 'CLIENT'),
+                                          CASE WHEN :email_verifie = 1 THEN CURRENT_TIMESTAMP ELSE NULL END)");
         return $req->execute([
             'username' => $username,
             'email' => $email,
             'hash' => $hash,
-            'telephone' => $telephone
+            'telephone' => $telephone,
+            'email_verifie' => $emailVerifie ? 1 : 0,
         ]);
     }
 
@@ -70,7 +80,8 @@ class UtilisateurModel
 
     public function modifierClient(int $id, string $username, string $email, ?string $telephone): bool {
         $req = $this->db->prepare("UPDATE utilisateur SET username = :username, email = :email,
-                                  telephone = :telephone
+                                  telephone = :telephone, email_verified_at = CURRENT_TIMESTAMP,
+                                  pending_email = NULL
                                   WHERE id_utilisateur = :id
                                   AND deleted_at IS NULL
                                   AND id_role = (SELECT id_role FROM role WHERE nom_role = 'CLIENT')");
@@ -82,15 +93,64 @@ class UtilisateurModel
         ]);
     }
 
-    public function modifierProfilClient(int $id, string $username, string $email): bool {
-        $req = $this->db->prepare("UPDATE utilisateur SET username = :username, email = :email
+    public function modifierNomClient(int $id, string $username): bool {
+        $req = $this->db->prepare("UPDATE utilisateur SET username = :username
                                   WHERE id_utilisateur = :id
                                   AND id_role = (SELECT id_role FROM role WHERE nom_role = 'CLIENT')");
         return $req->execute([
             'username' => $username,
-            'email' => $email,
             'id' => $id
         ]);
+    }
+
+    public function demanderChangementEmailClient(
+        int $id,
+        string $username,
+        string $email,
+        string $tokenHash,
+        string $dateExpiration
+    ): bool {
+        $this->db->beginTransaction();
+        try {
+            $req = $this->db->prepare(
+                "UPDATE utilisateur
+                 SET username = :username, pending_email = :email
+                 WHERE id_utilisateur = :id AND email_verified_at IS NOT NULL
+                   AND actif = 1 AND deleted_at IS NULL
+                   AND id_role = (SELECT id_role FROM role WHERE nom_role = 'CLIENT')"
+            );
+            $req->execute(['username' => $username, 'email' => $email, 'id' => $id]);
+            if ($req->rowCount() !== 1) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $req = $this->db->prepare(
+                "UPDATE verification_email_token
+                 SET date_utilisation = CURRENT_TIMESTAMP
+                 WHERE id_utilisateur = :id AND date_utilisation IS NULL"
+            );
+            $req->execute(['id' => $id]);
+
+            $req = $this->db->prepare(
+                'INSERT INTO verification_email_token
+                    (id_utilisateur, email_cible, token_hash, date_expiration)
+                 VALUES (:id, :email, :token_hash, :date_expiration)'
+            );
+            $req->execute([
+                'id' => $id,
+                'email' => $email,
+                'token_hash' => $tokenHash,
+                'date_expiration' => $dateExpiration,
+            ]);
+            $this->db->commit();
+            return true;
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
     }
 
     public function modifierMotDePasseClient(int $id, string $hash): bool {
@@ -186,7 +246,7 @@ SQL);
     }
 
     public function emailExiste(string $email, ?int $saufId = null): bool {
-        $sql = 'SELECT COUNT(*) FROM utilisateur WHERE email = :email';
+        $sql = 'SELECT COUNT(*) FROM utilisateur WHERE (email = :email OR pending_email = :email)';
         $params = ['email' => $email];
         if ($saufId !== null) {
             $sql .= ' AND id_utilisateur != :id';
@@ -194,6 +254,15 @@ SQL);
         }
         $req = $this->db->prepare($sql);
         $req->execute($params);
+        if ((int) $req->fetchColumn() > 0) {
+            return true;
+        }
+
+        $req = $this->db->prepare(
+            'SELECT COUNT(*) FROM inscription_en_attente
+             WHERE email = :email AND date_expiration > CURRENT_TIMESTAMP'
+        );
+        $req->execute(['email' => $email]);
         return (int) $req->fetchColumn() > 0;
     }
 
@@ -206,6 +275,15 @@ SQL);
         }
         $req = $this->db->prepare($sql);
         $req->execute($params);
+        if ((int) $req->fetchColumn() > 0) {
+            return true;
+        }
+
+        $req = $this->db->prepare(
+            'SELECT COUNT(*) FROM inscription_en_attente
+             WHERE username = :username AND date_expiration > CURRENT_TIMESTAMP'
+        );
+        $req->execute(['username' => $username]);
         return (int) $req->fetchColumn() > 0;
     }
 }

@@ -4,6 +4,7 @@ use app\controllers\CompteController;
 use app\controllers\PasswordResetController;
 use app\controllers\ReservationController;
 use app\controllers\SeanceController;
+use app\controllers\VerificationEmailController;
 use app\controllers\admin\AuthController as AdminAuthController;
 use app\controllers\admin\ClientController as AdminClientController;
 use app\controllers\admin\CorbeilleController;
@@ -31,6 +32,10 @@ $router->group('', function (Router $router) {
         Flight::route('POST /inscription', [AuthController::class, 'inscription']);
         Flight::route('GET /connexion', [AuthController::class, 'connexionForm']);
         Flight::route('POST /connexion', [AuthController::class, 'connexion']);
+        Flight::route('GET /verification-email', [VerificationEmailController::class, 'formulaire']);
+        Flight::route('POST /verification-email', [VerificationEmailController::class, 'renvoyer']);
+        Flight::route('GET /verification-email/confirmer', [VerificationEmailController::class, 'confirmer']);
+        Flight::route('POST /compte/renvoyer-verification-email', [VerificationEmailController::class, 'renvoyerDepuisCompte']);
         Flight::route('POST /deconnexion', [AuthController::class, 'deconnexion']);
         Flight::route('GET /compte', [CompteController::class, 'index']);
         Flight::route('POST /compte/modifier', [CompteController::class, 'modifier']);

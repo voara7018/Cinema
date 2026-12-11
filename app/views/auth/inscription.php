@@ -5,6 +5,7 @@ $erreurs = $erreurs ?? [];
 ?>
 <section class="carte formulaire">
     <h1>Créer un compte</h1>
+    <p>Ton compte sera créé après la confirmation de ton adresse e-mail. Le lien expire après 30 minutes.</p>
     <?php if (!empty($erreurs)): ?><div class="alerte danger" role="alert"><ul><?php foreach ($erreurs as $erreur): ?><li><?= e($erreur) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
     <form method="post" action="/inscription">
         <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">

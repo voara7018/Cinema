@@ -29,6 +29,16 @@
 
             <button class="bouton" type="submit">Enregistrer les informations</button>
         </form>
+        <?php if (!empty($utilisateur['pending_email'])): ?>
+            <p role="status">
+                L’adresse actuelle reste <?= e($utilisateur['email']) ?> jusqu’à la confirmation de
+                <?= e($utilisateur['pending_email']) ?>.
+            </p>
+            <form method="post" action="/compte/renvoyer-verification-email">
+                <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
+                <button class="bouton" type="submit">Renvoyer le lien à la nouvelle adresse</button>
+            </form>
+        <?php endif; ?>
     </section>
 
     <section aria-labelledby="mot-de-passe-titre">

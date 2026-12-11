@@ -56,6 +56,23 @@ sqlite3 cinema.sqlite < migrations/2026-12-09-soft-delete.sql
 
 Ne l’exécutez pas si ces trois colonnes sont déjà présentes.
 
+Pour une base existante, appliquer aussi la migration de vérification des adresses e-mail :
+
+```sh
+sqlite3 cinema.sqlite < migrations/2026-12-11-verification-email.sql
+```
+
+Cette migration marque les comptes déjà présents comme vérifiés, afin qu’ils gardent leur accès.
+Elle ajoute aussi les structures nécessaires aux vérifications.
+
+Appliquer ensuite la migration des inscriptions en attente :
+
+```sh
+sqlite3 cinema.sqlite < migrations/2026-12-11-inscription-en-attente.sql
+```
+
+Les informations d’inscription restent temporaires et le compte client n’est créé qu’après confirmation de l’adresse.
+
 4. Lancer le serveur PHP intégré avec le script Composer défini dans `composer.json` :
 
 ```sh
@@ -88,4 +105,20 @@ Ne l’exécutez pas si ces trois colonnes sont déjà présentes.
 1. dans la racine du projet `CINEMA_RESET_MAIL_MODE=simulated composer start`
 2. Ouvre http://localhost:8000/connexion, clique sur Mot de passe oublié ?
 3. `ls -lt /tmp/cineplex-reset-email-*` dans un terminale clique sur le lien exemple `/tmp/cineplex-reset-email-Rmr3R2`
+
+## Vérification de l’adresse e-mail
+
+Pour tester l’envoi simulé, lance le serveur comme pour la réinitialisation du mot de passe :
+
+```sh
+CINEMA_RESET_MAIL_MODE=simulated composer start
+```
+
+Après l’inscription, récupère le lien de confirmation avec :
+
+```sh
+ls -lt /tmp/cineplex-verification-email-*
+```
+
+Le lien expire après 30 minutes et ne peut être utilisé qu’une fois. Le compte client n’est créé qu’après confirmation ; pour un changement d’adresse, l’ancienne adresse reste active jusque-là.
    

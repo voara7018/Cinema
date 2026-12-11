@@ -1,8 +1,11 @@
 <?php
 namespace app\controllers;
 
+use app\models\InscriptionEnAttenteModel;
 use app\models\UtilisateurModel;
+use app\utils\VerificationEmailMailer;
 use Flight;
+use PDOException;
 
 class AuthController
 {
@@ -40,7 +43,7 @@ class AuthController
 
         if (strlen($username) < 3 || strlen($username) > 100) $erreurs['username'] = 'Le nom doit contenir entre 3 et 100 caractères.';
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150) $erreurs['email'] = 'Adresse e-mail invalide.';
-        if (strlen($password) < 8 || strlen($password) > 72) $erreurs['mot_de_passe'] = 'Le mot de passe doit contenir entre 8 et 72 caractères.';
+        if (strlen($password) < 8 ) $erreurs['mot_de_passe'] = 'Le mot de passe doit contenir au moins 6';
         if ($telephone !== '' && !preg_match('/^[0-9+(). -]{6,20}$/', $telephone)) $erreurs['telephone'] = 'Numéro de téléphone invalide.';
         if (!isset($erreurs['email']) && self::modele()->emailExiste($email)) $erreurs['email'] = 'Cette adresse e-mail est déjà utilisée.';
         if (!isset($erreurs['username']) && self::modele()->usernameExiste($username)) $erreurs['username'] = 'Ce nom d’utilisateur est déjà utilisé.';
@@ -52,10 +55,32 @@ class AuthController
             return;
         }
 
-        self::modele()->creerClient($username, $email, password_hash($password, PASSWORD_DEFAULT), $telephone ?: null);
-        nettoyer_etat_formulaire('inscription');
-        nettoyer_saisie();
-        flash('success', 'Ton compte a été créé. Tu peux te connecter.');
+        try {
+            $token = bin2hex(random_bytes(32));
+            (new InscriptionEnAttenteModel(Flight::db()))->creer(
+                $username,
+                $email,
+                password_hash($password, PASSWORD_DEFAULT),
+                $telephone ?: null,
+                hash('sha256', $token),
+                gmdate('Y-m-d H:i:s', time() + 300)
+            );
+            nettoyer_etat_formulaire('inscription');
+            nettoyer_saisie();
+            if (!VerificationEmailMailer::envoyerLien($email, $token)) {
+                error_log('Échec de l’envoi du courriel de vérification après inscription.');
+                flash('danger', 'Ta demande est enregistrée, mais le lien n’a pas pu être envoyé. Tu peux le redemander.');
+                Flight::redirect('/verification-email');
+                return;
+            }
+        } catch (PDOException $exception) {
+            error_log('Échec d’enregistrement de la pré-inscription visiteur : ' . $exception->getMessage());
+            flash('danger', 'L’inscription n’a pas pu être enregistrée. Vérifie les informations et réessaie.');
+            Flight::redirect('/inscription');
+            return;
+        }
+
+        flash('success', 'Consulte ta boîte e-mail et confirme ton adresse pour finaliser la création de ton compte.');
         Flight::redirect('/connexion');
     }
 
@@ -96,6 +121,12 @@ class AuthController
             || (int) $user['id_role'] !== 1
             || !password_verify($password, $user['mot_de_passe'])) {
             $erreurs = ['general' => 'Identifiants incorrects ou accès non autorisé.'];
+            $jeton = enregistrer_etat_formulaire('connexion-visiteur', ['email' => $email], $erreurs);
+            Flight::redirect(url_reprise_formulaire('/connexion', $jeton));
+            return;
+        }
+
+        if (empty($user['email_verified_at'])) {
             $jeton = enregistrer_etat_formulaire('connexion-visiteur', ['email' => $email], $erreurs);
             Flight::redirect(url_reprise_formulaire('/connexion', $jeton));
             return;

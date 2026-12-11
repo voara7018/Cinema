@@ -15,6 +15,7 @@ $erreurs = $erreurs ?? [];
         <button class="bouton" type="submit">Se connecter</button>
         <p><a href="/mot-de-passe-oublie">Mot de passe oublié ?</a></p>
     </form>
+    <p>Adresse non vérifiée ? <a href="/verification-email">Renvoyer le lien de vérification</a></p>
     <p>Pas encore de compte ? <a href="/inscription">Créer un compte visiteur</a></p>
 </section>
 <?php require __DIR__ . '/../layouts/footer.php'; ?>

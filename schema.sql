@@ -14,8 +14,13 @@ CREATE TABLE utilisateur (
     id_role INT NOT NULL REFERENCES role(id_role),
     date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     actif BOOLEAN DEFAULT TRUE,
+    email_verified_at TIMESTAMP NULL,
+    pending_email VARCHAR(150) NULL,
     deleted_at TIMESTAMP NULL
 );
+
+CREATE UNIQUE INDEX idx_utilisateur_pending_email
+    ON utilisateur(pending_email) WHERE pending_email IS NOT NULL;
 
 CREATE TABLE film (
     id_film INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -194,3 +199,42 @@ CREATE TABLE IF NOT EXISTS demande_reinitialisation_mot_de_passe (
 
 CREATE INDEX IF NOT EXISTS idx_demande_reinitialisation_ip_date
     ON demande_reinitialisation_mot_de_passe (adresse_ip, date_creation);
+
+CREATE TABLE IF NOT EXISTS verification_email_token (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_utilisateur INTEGER NOT NULL REFERENCES utilisateur(id_utilisateur) ON DELETE CASCADE,
+    email_cible TEXT NOT NULL,
+    token_hash TEXT NOT NULL UNIQUE,
+    date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    date_expiration TEXT NOT NULL,
+    date_utilisation TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_verification_email_utilisateur
+    ON verification_email_token (id_utilisateur, date_utilisation, date_expiration);
+
+CREATE TABLE IF NOT EXISTS demande_verification_email (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    adresse_ip TEXT NOT NULL,
+    date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_demande_verification_email_ip_date
+    ON demande_verification_email (adresse_ip, date_creation);
+
+CREATE TABLE IF NOT EXISTS inscription_en_attente (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username VARCHAR(100) NOT NULL,
+    email VARCHAR(150) NOT NULL,
+    mot_de_passe VARCHAR(255) NOT NULL,
+    telephone VARCHAR(20),
+    token_hash TEXT NOT NULL UNIQUE,
+    date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    date_expiration TEXT NOT NULL
+);
+
+CREATE UNIQUE INDEX idx_inscription_attente_username
+    ON inscription_en_attente(username);
+
+CREATE UNIQUE INDEX idx_inscription_attente_email
+    ON inscription_en_attente(email);
