@@ -1,11 +1,6 @@
 <?php require __DIR__ . '/../layouts/header.php'; ?>
 <?php
 $film = $film ?? [];
-$formatDuree = static function (int $minutes): string {
-    $heures = intdiv(max(0, $minutes), 60);
-    $reste = max(0, $minutes) % 60;
-    return $heures > 0 ? sprintf('%dh%02d', $heures, $reste) : sprintf('%d min', $reste);
-};
 ?>
 
 <a class="retour" href="/">← Retour aux films</a>
@@ -21,7 +16,7 @@ $formatDuree = static function (int $minutes): string {
     <div class="film-detail-info">
         <p class="sur-titre">À L’AFFICHE</p>
         <h1><?= e($film['titre']) ?></h1>
-        <p><?= e($film['realisateur'] ?: 'Réalisateur non renseigné') ?> · <?= e($formatDuree((int) $film['duree'])) ?></p>
+        <p><?= e($film['realisateur'] ?: 'Réalisateur non renseigné') ?> · <?= e(formater_duree((int) $film['duree'])) ?></p>
         <div class="film-detail-genres">
             <?php foreach ($film['genres'] ?? [] as $genre): ?>
                 <span class="badge"><?= e($genre) ?></span>

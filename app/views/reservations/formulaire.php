@@ -23,14 +23,11 @@ foreach ($categories as $categorie) {
         <p><?= e(date('d/m/Y à H\\hi', strtotime($seance['date_heure_debut']))) ?> · <?= e($seance['nom_salle']) ?></p>
     </header>
 
-    <?php if (!empty($erreurs)): ?>
-        <div class="alerte danger" role="alert">
-            <ul><?php foreach ($erreurs as $erreur): ?><li><?= e($erreur) ?></li><?php endforeach; ?></ul>
-        </div>
-    <?php endif; ?>
+    <?php require __DIR__ . '/../partials/erreurs_generales.php'; ?>
 
-    <form id="reservation-form" class="reservation-layout" method="post" action="/seances/<?= (int) $seance['id_seance'] ?>/reserver">
+    <form id="reservation-form" class="reservation-layout" method="post" action="/seances/<?= (int) $seance['id_seance'] ?>/reserver" data-network-resilient>
         <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
+        <input type="hidden" name="cle_idempotence" value="<?= e($cleIdempotence) ?>">
         <?php if (!empty($jetonFormulaire)): ?><input type="hidden" name="_reprise" value="<?= e($jetonFormulaire) ?>"><?php endif; ?>
 
         <!-- 1. Billets (colonne gauche, en haut) -->

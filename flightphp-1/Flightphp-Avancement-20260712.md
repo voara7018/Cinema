@@ -7,7 +7,7 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (nom, prénom) | voara7018 |
+| Membre 1 (nom, prénom) | Voaraf |
 | ETU 1 (numéro étudiant du membre 1) | 4244 |
 | Membre 2 (nom, prénom) | ManevaEli  |
 | ETU 2 (numéro étudiant du membre 2) | 4106 |

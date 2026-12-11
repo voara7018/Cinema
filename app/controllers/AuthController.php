@@ -4,6 +4,7 @@ namespace app\controllers;
 use app\models\InscriptionEnAttenteModel;
 use app\models\UtilisateurModel;
 use app\utils\VerificationEmailMailer;
+use app\models\PreferenceUtilisateurModel;
 use Flight;
 use PDOException;
 
@@ -135,11 +136,14 @@ class AuthController
         nettoyer_etat_formulaire('connexion-visiteur');
         nettoyer_saisie();
         session_regenerate_id(true);
+        $preferences = (new PreferenceUtilisateurModel(Flight::db()))
+            ->trouver((int) $user['id_utilisateur']);
         $_SESSION['user'] = [
             'id' => (int) $user['id_utilisateur'],
             'username' => $user['username'],
             'email' => $user['email'],
-            'role' => (int) $user['id_role']
+            'role' => (int) $user['id_role'],
+            'langue' => $preferences['langue'],
         ];
         flash('success', 'Bienvenue ' . $user['username'] . ' !');
         Flight::redirect('/');

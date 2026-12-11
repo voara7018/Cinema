@@ -8,7 +8,7 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (user git) | voara7018 |
+| Membre 1 (user git) | Voaraf |
 | ETU 1 (numéro étudiant du membre 1) | 4244 |
 | Membre 2 (user git) | ManevaEli |
 | ETU 2 (numéro étudiant du membre 2) | 4106 |
@@ -247,7 +247,7 @@ ORDER BY jour;
 - [x] Créer une commande de deux lignes pour ce client
 - [x] Filtrer et trier la liste des commandes, puis ouvrir le détail de l'une d'elles
 - [ ] Tenter une action interdite avec un compte utilisateur et obtenir un refus clair
-- [] Supprimer un élément avec confirmation et vérifier le comportement des données liées
+- [ ] Supprimer un élément avec confirmation et vérifier le comportement des données liées
 - [ ] Consulter le tableau de bord et vérifier la cohérence des totaux avec les listes
 - [ ] Changer son mot de passe en saisissant l'ancien
 
@@ -287,8 +287,8 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU 1) | … |
-| Membre 2 (ETU 2) | … |
+| Membre 1 (ETU 1) | connexion et inscription, gestion clients, CRUD films, tableau de bord, css, factures, filtre film  |
+| Membre 2 (ETU 2) | CRUD réservation, filtre côté admin, mot de passe oublié, fil ariane, css, paramétres comptes, pagination  |
 
 ---
 

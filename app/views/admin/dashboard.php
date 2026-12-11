@@ -14,11 +14,39 @@ $maximum = max(array_column($points, 'valeur'));
     </div>
 </div>
 
-<?php if (!empty($erreurs)): ?>
-    <div class="alerte danger" role="alert">
-        <ul><?php foreach ($erreurs as $erreur): ?><li><?= e($erreur) ?></li><?php endforeach; ?></ul>
-    </div>
-<?php endif; ?>
+<section class="carte-periode" aria-labelledby="alertes-titre">
+    <h2 id="alertes-titre">Alertes du tableau de bord</h2>
+    <?php if ((int) $commandesEnRetard === 0 && !$seancesPlacesBasses): ?>
+        <p>Aucune alerte à traiter.</p>
+    <?php else: ?>
+        <ul class="liste-alertes">
+            <?php if ((int) $commandesEnRetard > 0): ?>
+                <li>
+                    <strong>⏰ Commandes en retard :</strong>
+                    <?= (int) $commandesEnRetard ?> commande(s) en attente depuis plus de 24 heures.
+                    <a href="/admin/reservations?statut=EN_ATTENTE&amp;en_retard=1">Voir les commandes filtrées</a>
+                </li>
+            <?php endif; ?>
+            <?php if ($seancesPlacesBasses): ?>
+                <li>
+                    <strong>⚠ Places bientôt épuisées :</strong>
+                    <?= count($seancesPlacesBasses) ?> séance(s) avec cinq places restantes ou moins.
+                    <a href="/admin/seances?places_basses=1">Voir les séances filtrées</a>
+                    <ul>
+                        <?php foreach (array_slice($seancesPlacesBasses, 0, 5) as $seance): ?>
+                            <li>
+                                <?= e($seance['titre']) ?> — <?= (int) $seance['places_disponibles'] ?> place(s) restante(s)
+                                (<?= e((new DateTimeImmutable($seance['date_heure_debut']))->format('d/m/Y H:i')) ?>)
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </li>
+            <?php endif; ?>
+        </ul>
+    <?php endif; ?>
+</section>
+
+<?php require __DIR__ . '/../partials/erreurs_generales.php'; ?>
 
 <div class="tableau-cartes">
     <article class="carte-stat">
