@@ -78,15 +78,15 @@ $maximum = max(array_column($points, 'valeur'));
         ?>
         <svg class="graphique-barres" viewBox="0 0 <?= $largeur ?> <?= $hauteur ?>" role="img"
              aria-label="Chiffre d’affaires par <?= e($bilan['serie']['granularite']) ?>, maximum <?= e($montant($maximum)) ?>">
-            <line x1="<?= $gauche ?>" y1="<?= $haut + $zoneHauteur ?>" x2="<?= $largeur - 8 ?>" y2="<?= $haut + $zoneHauteur ?>" stroke="#9aa7ba"/>
-            <text x="4" y="<?= $haut + 10 ?>" font-size="11" fill="#718096"><?= e(number_format($maximum, 0, ',', ' ')) ?></text>
+            <line x1="<?= $gauche ?>" y1="<?= $haut + $zoneHauteur ?>" x2="<?= $largeur - 8 ?>" y2="<?= $haut + $zoneHauteur ?>" class="axe-graphique"/>
+            <text x="4" y="<?= $haut + 10 ?>" font-size="11" class="texte-axe"><?= e(number_format($maximum, 0, ',', ' ')) ?></text>
             <?php foreach ($points as $index => $point): ?>
                 <?php
                 $hauteurBarre = $point['valeur'] / $maximum * $zoneHauteur;
                 $x = $gauche + $index * $pas + ($pas - $barre) / 2;
                 ?>
                 <rect x="<?= round($x, 1) ?>" y="<?= round($haut + $zoneHauteur - $hauteurBarre, 1) ?>"
-                      width="<?= round($barre, 1) ?>" height="<?= round($hauteurBarre, 1) ?>" fill="#e65b4f">
+                      width="<?= round($barre, 1) ?>" height="<?= round($hauteurBarre, 1) ?>" class="barre-ventes">
                     <title><?= e($point['libelle']) ?> : <?= e($montant($point['valeur'])) ?></title>
                 </rect>
                 <?php if ($index % $etiquetteTous === 0): ?>
