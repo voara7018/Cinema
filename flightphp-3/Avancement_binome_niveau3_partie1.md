@@ -8,13 +8,13 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (user git) | … |
-| ETU 1 (numéro étudiant du membre 1) | … |
-| Membre 2 (user git) | … |
-| ETU 2 (numéro étudiant du membre 2) | … |
-| Contexte choisi (gargote, papeterie, autre) | … |
-| Nom du projet | … |
-| Adresse du dépôt Git | … |
+| Membre 1 (user git) |Voaraf |
+| ETU 1 (numéro étudiant du membre 1) | 4244 |
+| Membre 2 (user git) | ManevaEli |
+| ETU 2 (numéro étudiant du membre 2) | 4106 |
+| Contexte choisi (gargote, papeterie, autre) |Salle de cinema|
+| Nom du projet | Cineplex |
+| Adresse du dépôt Git | https://github.com/voara7018/Cinema.git |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -81,15 +81,16 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Champ de suivi de la vérification (par exemple `email_verified_at`) | [ ] | … | … |
-| Lien de vérification envoyé à l'inscription | [ ] | … | … |
-| Renvoi possible du lien | [ ] | … | … |
-| Accès limité tant que l'adresse n'est pas vérifiée | [ ] | … | … |
-| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [ ] | … | … |
-| Ancienne adresse conservée jusqu'à la confirmation | [ ] | … | … |
+| Champ de suivi de la vérification (par exemple `email_verified_at`) | [x] | 11dec | 4106 |
+| Lien de vérification envoyé à l'inscription | [x] | 11dec |  4106 |
+| Renvoi possible du lien | [x] | 11dec | 4106 |
+| Accès limité tant que l'adresse n'est pas vérifiée | [x] | 11dec | 4106 |
+| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [x] | 11 dec | 4106 |
+| Ancienne adresse conservée jusqu'à la confirmation | [x] | 11 dec | 4106 |
 
 **Règle retenue pour l'accès avant vérification (fonctions bloquées ou non) et justification :**
-
+avant la verification aucun compte n'est crée, tout les inscription en attente de confirmation email sont dans inscription_en_attente, du coup tout les pages qui on besoin d'un compte ne marche pas comme la reservation par exemple.
+mais il a accés au page publique
 …
 
 ---

@@ -68,7 +68,13 @@ class ClientController
             Flight::redirect(url_reprise_formulaire('/admin/clients/ajouter', $jeton));
             return;
         }
-        self::modele()->creerClient($username, $email, password_hash($password, PASSWORD_DEFAULT), $telephone ?: null);
+        self::modele()->creerClient(
+            $username,
+            $email,
+            password_hash($password, PASSWORD_DEFAULT),
+            $telephone ?: null,
+            true
+        );
         nettoyer_etat_formulaire('client-ajouter');
         flash('success', 'Le client a été ajouté.');
         Flight::redirect('/admin/clients');

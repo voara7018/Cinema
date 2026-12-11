@@ -79,6 +79,11 @@ final class CompteController
         if (!csrf_verifier()) {
             $erreursProfil['general'] = 'Formulaire expiré. Réessaie.';
         }
+        if (strlen($username) < 3 || strlen($username) > 100) {
+            $erreursProfil['username'] = 'Le nom doit contenir entre 3 et 100 caractères.';
+        } elseif ($utilisateurs->usernameExiste($username, $id)) {
+            $erreursProfil['username'] = 'Ce nom d’utilisateur est déjà utilisé.';
+        }
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150) {
             $erreursProfil['email'] = 'Adresse e-mail invalide.';
         } elseif ($utilisateurs->emailExiste($email, $id)) {
@@ -97,7 +102,14 @@ final class CompteController
         }
 
         try {
-            if (!$utilisateurs->modifierProfilClient($id, $username, $email)) {
+            $adresseModifiee = $email !== $utilisateur['email'];
+            $resultatChangement = $adresseModifiee
+                ? VerificationEmailController::demanderChangementAdresse($id, $username, $email)
+                : null;
+            $misAJour = $adresseModifiee
+                ? $resultatChangement['misAJour']
+                : $utilisateurs->modifierNomClient($id, $username);
+            if (!$misAJour) {
                 $erreursProfil = ['general' => 'Le profil n’a pas pu être enregistré. Réessaie.'];
                 $jeton = enregistrer_etat_formulaire(
                     'compte-profil',
@@ -121,8 +133,16 @@ final class CompteController
 
         nettoyer_etat_formulaire('compte-profil');
         $_SESSION['user']['username'] = $username;
-        $_SESSION['user']['email'] = $email;
-        flash('success', 'Ton profil a été mis à jour.');
+        if ($adresseModifiee) {
+            flash(
+                $resultatChangement['courrielEnvoye'] ? 'success' : 'danger',
+                $resultatChangement['courrielEnvoye']
+                    ? 'Un lien de confirmation a été envoyé à la nouvelle adresse. Ton adresse actuelle reste active jusque-là.'
+                    : 'Le changement est enregistré, mais le courriel n’a pas pu être envoyé. Tu peux renvoyer le lien depuis ton compte.'
+            );
+        } else {
+            flash('success', 'Ton profil a été mis à jour.');
+        }
         Flight::redirect('/compte');
     }
 
