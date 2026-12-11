@@ -39,7 +39,7 @@
 </section>
 
 <section>
-    <h2>Films</h2>
+    <h2>Films supprimés (<?= (int) $totalFilms ?>)</h2>
     <div class="tableau-wrap"><table>
         <thead><tr><th>Titre</th><th>Supprimé le</th><th>Données liées</th><th>Actions</th></tr></thead>
         <tbody>
@@ -66,6 +66,16 @@
         <?php if (!$films): ?><tr><td colspan="4" class="vide">Aucun film supprimé.</td></tr><?php endif; ?>
         </tbody>
     </table></div>
+    <?php if ($pagesFilms > 1): ?>
+        <nav class="pagination" aria-label="Pagination des films supprimés">
+            <?php for ($i = 1; $i <= $pagesFilms; $i++): ?>
+                <a class="<?= $i === $pageFilms ? 'courant' : '' ?>"
+                   href="?films_page=<?= $i ?>" <?= $i === $pageFilms ? 'aria-current="page"' : '' ?>>
+                    <?= $i ?>
+                </a>
+            <?php endfor; ?>
+        </nav>
+    <?php endif; ?>
 </section>
 
 <section>

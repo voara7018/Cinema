@@ -1,6 +1,7 @@
 <?php require __DIR__ . '/../../layouts/admin-header.php'; ?>
 <?php
 $reservation = $detail['reservation'];
+$historiqueStatuts = $detail['historique_statuts'];
 $billets = $detail['billets'];
 ?>
 <section class="carte">
@@ -20,6 +21,30 @@ $billets = $detail['billets'];
         </form>
     <?php endif; ?>
     <a class="retour" href="/admin/reservations">← Retour aux réservations</a>
+</section>
+
+<section>
+    <h2>Historique des changements de statut</h2>
+    <div class="tableau-wrap">
+        <table>
+            <thead>
+                <tr><th>Date</th><th>Statut</th><th>Modifié par</th><th>Motif</th></tr>
+            </thead>
+            <tbody>
+                <?php foreach ($historiqueStatuts as $evenement): ?>
+                    <tr>
+                        <td><?= e((new DateTimeImmutable($evenement['date_modification']))->format('d/m/Y H:i:s')) ?></td>
+                        <td><?= e($evenement['statut']) ?></td>
+                        <td><?= e($evenement['auteur']) ?></td>
+                        <td><?= e($evenement['motif'] ?? '—') ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                <?php if (!$historiqueStatuts): ?>
+                    <tr><td colspan="4" class="vide">Aucun changement de statut enregistré.</td></tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
 </section>
 
 <section>
