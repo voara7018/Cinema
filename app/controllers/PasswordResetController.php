@@ -107,8 +107,10 @@ final class PasswordResetController
 
         $token = self::postString('token');
         $modele = self::modele();
-        if (!self::tokenValide($token)
-            || $modele->trouverUtilisateurParJetonValide(hash('sha256', $token)) === false) {
+        $idUtilisateur = self::tokenValide($token)
+            ? $modele->trouverUtilisateurParJetonValide(hash('sha256', $token))
+            : false;
+        if ($idUtilisateur === false) {
             self::afficherJetonInvalide();
             return;
         }
@@ -149,6 +151,7 @@ final class PasswordResetController
             return;
         }
 
+        journaliser_action('réinitialisation mot de passe', 'compte', $idUtilisateur, null, $idUtilisateur);
         flash('success', 'Ton mot de passe a été modifié. Tu peux te connecter.');
         Flight::redirect('/connexion');
     }

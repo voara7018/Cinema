@@ -95,6 +95,16 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
     padding: 0 22px;
     min-height: 65vh;
 }
+.etat-connexion {
+    margin: 20px auto 0;
+    max-width: 1120px;
+    padding: 10px 22px;
+    color: #34182A;
+    background: #FFE99A;
+    font-weight: 700;
+}
+.liste-alertes { padding-left: 1.4rem; }
+.liste-alertes > li { margin: 0 0 12px; }
 .pied-page {
     text-align: center;
     padding: 28px;

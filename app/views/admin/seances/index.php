@@ -14,11 +14,7 @@ $saisie = $saisie ?? [];
 
 <section class="carte formulaire">
     <h2>Programmer une séance</h2>
-    <?php if (!empty($erreurs)): ?>
-        <div class="alerte danger" role="alert">
-            <ul><?php foreach ($erreurs as $erreur): ?><li><?= e($erreur) ?></li><?php endforeach; ?></ul>
-        </div>
-    <?php endif; ?>
+    <?php require __DIR__ . '/../../partials/erreurs_generales.php'; ?>
 
     <?php if (!$films): ?>
         <p>Aucun film disponible. Ajoute d’abord un film ou vérifie sa date de disponibilité.</p>
@@ -72,11 +68,16 @@ $saisie = $saisie ?? [];
 </section>
 
 <section>
-    <h2>Séances programmées (<?= (int) $total ?>)</h2>
+    <h2><?= !empty($placesBasses) ? 'Séances avec cinq places restantes ou moins' : 'Séances programmées (' . (int) $total . ')' ?></h2>
+    <?php if (!empty($placesBasses)): ?>
+        <p><a href="/admin/seances">Afficher toutes les séances</a></p>
+    <?php else: ?>
+        <p><a href="/admin/seances?places_basses=1">Voir seulement les séances avec cinq places restantes ou moins</a></p>
+    <?php endif; ?>
     <div class="tableau-wrap">
         <table>
             <thead>
-                <tr><th>Film</th><th>Date et heure</th><th>Salle</th><th>Statut</th><th>Actions</th></tr>
+                <tr><th>Film</th><th>Date et heure</th><th>Salle</th><th>Places restantes</th><th>Statut</th><th>Actions</th></tr>
             </thead>
             <tbody>
                 <?php foreach ($seances as $seance): ?>
@@ -88,6 +89,7 @@ $saisie = $saisie ?? [];
                         <td><?= e($seance['titre']) ?></td>
                         <td><?= e((new DateTimeImmutable($seance['date_heure_debut']))->format('d/m/Y à H\hi')) ?></td>
                         <td><?= e($seance['nom_salle']) ?></td>
+                        <td><?= (int) $seance['places_disponibles'] ?></td>
                         <td><?= e($seance['statut']) ?></td>
                         <td class="actions-film">
                             <?php if ($modifiable): ?>
@@ -106,7 +108,7 @@ $saisie = $saisie ?? [];
                     </tr>
                 <?php endforeach; ?>
                 <?php if (!$seances): ?>
-                    <tr><td colspan="5" class="vide">Aucune séance n’est encore enregistrée.</td></tr>
+                    <tr><td colspan="6" class="vide">Aucune séance n’est encore enregistrée.</td></tr>
                 <?php endif; ?>
             </tbody>
         </table>

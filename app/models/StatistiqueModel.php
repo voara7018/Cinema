@@ -81,6 +81,78 @@ SQL;
         return (int) $stmt->fetchColumn();
     }
 
+    public function commandesEnRetard(): int
+    {
+        $stmt = $this->db->query(self::SQL_DERNIERS_STATUTS . "
+            SELECT COUNT(*)
+            FROM reservation r
+            LEFT JOIN derniers_statuts ds ON ds.id_reservation = r.id_reservation
+            WHERE COALESCE(ds.nom_statut, 'EN_ATTENTE') = 'EN_ATTENTE'
+              AND datetime(r.date_reservation) <= datetime('now', '-24 hours')");
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    /** @return array<int, array{id_seance: int, titre: string, date_heure_debut: string, places_disponibles: int}> */
+    public function seancesAvecPeuDePlaces(): array
+    {
+        $stmt = $this->db->query(<<<'SQL'
+WITH derniers_statuts AS (
+    SELECT id_seance, nom_statut
+    FROM (
+        SELECT h.id_seance, ss.nom_statut,
+               ROW_NUMBER() OVER (
+                   PARTITION BY h.id_seance
+                   ORDER BY h.date_modification DESC, h.id_historique DESC
+               ) AS rang
+        FROM historique_statut_seance h
+        JOIN statut_seance ss ON ss.id_statut = h.id_statut
+    )
+    WHERE rang = 1
+),
+reservations_actives AS (
+    SELECT r.id_reservation
+    FROM reservation r
+    LEFT JOIN (
+        SELECT id_reservation, nom_statut
+        FROM (
+            SELECT h.id_reservation, sr.nom_statut,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY h.id_reservation
+                       ORDER BY h.date_modification DESC, h.id_historique DESC
+                   ) AS rang
+            FROM historique_statut_reservation h
+            JOIN statut_reservation sr ON sr.id_statut = h.id_statut
+        )
+        WHERE rang = 1
+    ) ds ON ds.id_reservation = r.id_reservation
+    WHERE COALESCE(ds.nom_statut, 'EN_ATTENTE') <> 'ANNULEE'
+)
+SELECT s.id_seance, f.titre, s.date_heure_debut,
+       COUNT(DISTINCT sie.id_siege)
+       - COUNT(DISTINCT CASE WHEN ra.id_reservation IS NOT NULL THEN b.id_billet END) AS places_disponibles
+FROM seance s
+JOIN film f ON f.id_film = s.id_film AND f.deleted_at IS NULL
+JOIN salle sa ON sa.id_salle = s.id_salle
+JOIN siege sie ON sie.id_salle = sa.id_salle
+JOIN derniers_statuts ds ON ds.id_seance = s.id_seance AND ds.nom_statut = 'PROGRAMMEE'
+LEFT JOIN billet b ON b.id_seance = s.id_seance
+LEFT JOIN reservations_actives ra ON ra.id_reservation = b.id_reservation
+WHERE s.deleted_at IS NULL
+  AND s.date_heure_debut > datetime('now', 'localtime')
+GROUP BY s.id_seance, f.titre, s.date_heure_debut
+HAVING places_disponibles <= 5
+ORDER BY places_disponibles, datetime(s.date_heure_debut)
+SQL);
+        $seances = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        return array_map(static function (array $seance): array {
+            $seance['id_seance'] = (int) $seance['id_seance'];
+            $seance['places_disponibles'] = (int) $seance['places_disponibles'];
+            return $seance;
+        }, $seances);
+    }
+
     /**
      * Bilan d'une période (bornes incluses, format Y-m-d).
      *

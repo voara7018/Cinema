@@ -21,6 +21,23 @@ CREATE TABLE utilisateur (
 
 CREATE UNIQUE INDEX idx_utilisateur_pending_email
     ON utilisateur(pending_email) WHERE pending_email IS NOT NULL;
+CREATE TABLE preference_utilisateur (
+    id_utilisateur INTEGER PRIMARY KEY REFERENCES utilisateur(id_utilisateur) ON DELETE CASCADE,
+    langue VARCHAR(5) NOT NULL DEFAULT 'fr' CHECK (langue IN ('fr', 'en')),
+    notifications BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE journal_action (
+    id_journal INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_utilisateur INTEGER REFERENCES utilisateur(id_utilisateur) ON DELETE SET NULL,
+    action VARCHAR(80) NOT NULL,
+    entite VARCHAR(50) NOT NULL,
+    id_entite INTEGER,
+    details TEXT,
+    date_action TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_journal_action_date ON journal_action(date_action DESC);
 
 CREATE TABLE film (
     id_film INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -86,6 +103,7 @@ CREATE TABLE reservation (
     id_reservation INTEGER PRIMARY KEY AUTOINCREMENT,
     reference VARCHAR(50) NOT NULL UNIQUE,
     id_utilisateur INT REFERENCES utilisateur(id_utilisateur),
+    cle_idempotence VARCHAR(64) UNIQUE,
     date_reservation TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

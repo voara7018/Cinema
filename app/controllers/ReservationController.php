@@ -55,6 +55,14 @@ final class ReservationController
         }
 
         $etat = lire_etat_formulaire('reservation-' . $idSeance);
+        $cles = is_array($_SESSION['cle_idempotence_reservation'] ?? null)
+            ? $_SESSION['cle_idempotence_reservation']
+            : [];
+        $cleIdempotence = $cles[$idSeance] ?? null;
+        if (!is_string($cleIdempotence) || preg_match('/^[a-f0-9]{32}$/D', $cleIdempotence) !== 1) {
+            $cleIdempotence = bin2hex(random_bytes(16));
+            $_SESSION['cle_idempotence_reservation'][$idSeance] = $cleIdempotence;
+        }
         $this->app->render('reservations/formulaire', [
             'titre' => 'Réserver une séance',
             'donnees' => $donnees,
@@ -62,6 +70,7 @@ final class ReservationController
             'quantites' => $etat['saisie']['quantites'] ?? [],
             'siegesChoisis' => $etat['saisie']['siegesChoisis'] ?? [],
             'jetonFormulaire' => $etat['jeton'],
+            'cleIdempotence' => $cleIdempotence,
             'cspNonce' => $this->app->get('csp_nonce'),
         ]);
     }
@@ -74,6 +83,15 @@ final class ReservationController
 
         if (!csrf_verifier()) {
             flash('danger', 'Formulaire expiré. Réessaie.');
+            Flight::redirect('/seances/' . $idSeance . '/reserver');
+            return;
+        }
+
+        $cleIdempotence = is_string($_POST['cle_idempotence'] ?? null)
+            ? $_POST['cle_idempotence']
+            : '';
+        if (preg_match('/^[a-f0-9]{32}$/D', $cleIdempotence) !== 1) {
+            flash('danger', 'Formulaire invalide. Recharge la page et réessaie.');
             Flight::redirect('/seances/' . $idSeance . '/reserver');
             return;
         }
@@ -94,9 +112,11 @@ final class ReservationController
                     (int) $_SESSION['user']['id'],
                     $idSeance,
                     $quantites,
-                    $siegesChoisis
+                    $siegesChoisis,
+                    $cleIdempotence
                 );
                 nettoyer_etat_formulaire('reservation-' . $idSeance);
+                unset($_SESSION['cle_idempotence_reservation'][$idSeance]);
                 Flight::redirect('/reservations/' . $idReservation);
                 return;
             } catch (DomainException $exception) {

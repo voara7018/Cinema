@@ -26,7 +26,12 @@ final class SeanceController
             return;
         }
         $etat = lire_etat_formulaire('seance-ajouter');
-        $this->afficher($etat['saisie'], $etat['erreurs'], $etat['jeton']);
+        $this->afficher(
+            $etat['saisie'],
+            $etat['erreurs'],
+            $etat['jeton'],
+            ($_GET['places_basses'] ?? '') === '1'
+        );
     }
 
     public function ajouter(): void
@@ -157,6 +162,7 @@ final class SeanceController
             return;
         }
 
+        journaliser_action('mise en corbeille', 'seance', $idSeance);
         flash('success', 'La séance a été déplacée dans la corbeille.');
         Flight::redirect('/admin/seances');
     }
@@ -180,6 +186,7 @@ final class SeanceController
             Flight::redirect('/admin/corbeille');
             return;
         }
+        journaliser_action('restauration', 'seance', $idSeance);
         flash('success', 'La séance a été restaurée.');
         Flight::redirect('/admin/corbeille');
     }
@@ -203,6 +210,7 @@ final class SeanceController
             Flight::redirect('/admin/corbeille');
             return;
         }
+        journaliser_action('suppression définitive', 'seance', $idSeance);
         flash('success', 'La séance a été supprimée définitivement.');
         Flight::redirect('/admin/corbeille');
     }
@@ -257,19 +265,34 @@ final class SeanceController
      * @param array<string, string> $saisie
      * @param array<string, string> $erreurs
      */
-    private function afficher(array $saisie = [], array $erreurs = [], ?string $jetonFormulaire = null): void
+    private function afficher(
+        array $saisie = [],
+        array $erreurs = [],
+        ?string $jetonFormulaire = null,
+        bool $placesBasses = false
+    ): void
     {
         $parPage = 3;
-        $total = $this->seances->compterPourAdministration();
-        $pages = max(1, (int) ceil($total / $parPage));
-        $page = max(1, (int) ($_GET['page'] ?? 1));
-        $page = min($page, $pages);
+        if ($placesBasses) {
+            // Mode « places restantes » : liste complète, sans pagination
+            $seances = $this->seances->listerPlacesBassesPourAdministration();
+            $total = count($seances);
+            $pages = 1;
+            $page = 1;
+        } else {
+            $total = $this->seances->compterPourAdministration();
+            $pages = max(1, (int) ceil($total / $parPage));
+            $page = max(1, (int) ($_GET['page'] ?? 1));
+            $page = min($page, $pages);
+            $seances = $this->seances->listerPourAdministration($parPage, ($page - 1) * $parPage);
+        }
 
         Flight::render('admin/seances/index', [
             'titre' => 'Gestion des séances',
             'films' => $this->seances->listerFilmsDisponibles(),
             'salles' => $this->seances->listerSalles(),
-            'seances' => $this->seances->listerPourAdministration($parPage, ($page - 1) * $parPage),
+            'seances' => $seances,
+            'placesBasses' => $placesBasses,
             'page' => $page,
             'pages' => $pages,
             'total' => $total,

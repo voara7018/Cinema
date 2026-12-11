@@ -8,13 +8,10 @@
     </div>
 </div>
 
-<?php if (!empty($erreurs)): ?>
-    <div class="alerte danger" role="alert">
-        <ul><?php foreach ($erreurs as $erreur): ?><li><?= e($erreur) ?></li><?php endforeach; ?></ul>
-    </div>
-<?php endif; ?>
+<?php require __DIR__ . '/../../partials/erreurs_generales.php'; ?>
 
 <form class="reservation-filters" method="get" action="/admin/reservations" data-reservation-search>
+    <?php if (!empty($filtres['en_retard'])): ?><input type="hidden" name="en_retard" value="1"><?php endif; ?>
     <label>
         Rechercher
         <input type="search" name="q" maxlength="100" value="<?= e($filtres['q'] ?? '') ?>"

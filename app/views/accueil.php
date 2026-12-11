@@ -2,11 +2,6 @@
 
 <?php
 $e = $e ?? static fn ($val): string => htmlspecialchars((string) $val, ENT_QUOTES, 'UTF-8');
-$formatDuree = $formatDuree ?? static function (int $minutes): string {
-    $h = intdiv(max(0, $minutes), 60);
-    $m = max(0, $minutes) % 60;
-    return $h > 0 ? sprintf('%dh%02d', $h, $m) : sprintf('%d min', $m);
-};
 $films = $films ?? [];
 ?>
 
@@ -104,7 +99,7 @@ $films = $films ?? [];
                             <?php endif; ?>
 
                             <span class="badge text-bg-light border text-dark">
-                                <?= $e($formatDuree((int) $film['duree'])) ?>
+                                <?= $e(formater_duree((int) $film['duree'])) ?>
                             </span>
 
                         </div>
